@@ -11,7 +11,7 @@
 | 新增业务、调整分层或依赖 | [分层与依赖](architecture.md#分层与依赖) |
 | 类型、依赖及 receiver 命名 | [各层命名规范](architecture.md#各层命名规范) |
 | 输入、结果、数据库对象及跨层复用 | [对象与复用](architecture.md#对象与复用) |
-| 参数校验、调用契约与防御检查 | [校验与调用契约](conventions.md#校验与调用契约) |
+| 校验职责与调用契约 | [校验与调用契约](conventions.md#校验与调用契约) |
 | HTTP 或 MQ 入口 | [HTTP 与 MQ](architecture.md#http-与-mq) |
 | 进程内事件或直接提交异步任务 | [入口与装配](architecture.md#进程内异步任务与事件)、[提交与执行约定](conventions.md#进程内异步任务与事件) |
 | 原子操作、事务或并发更新 | [事务职责](architecture.md#事务职责) |
