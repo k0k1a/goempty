@@ -16,8 +16,8 @@
 | 进程内异步任务 | Ants v2 | `pkg/async` 封装任务池，`pkg/event` 提供一对多事件分发；由 App 管理启停 |
 | MongoDB 客户端 | MongoDB 官方 Go Driver v2 | `pkg/mongodb` 提供连接封装，由 App 管理共享客户端，见[使用说明](pkg/mongodb/README.md) |
 | 配置管理 | Viper | `config` 包加载 YAML 并监听文件变化；`APP_NAME`、`ENV` 选择文件，入口独立读取 `PORT`，连接参数不提供环境变量覆盖，见 [配置说明](config/README.md) |
-| 类型转换 | [cast](https://github.com/spf13/cast) | 类型转换优先使用 `github.com/spf13/cast` |
-| 集合操作 | [lo](https://github.com/samber/lo) | 集合操作优先使用 `github.com/samber/lo` |
+| 类型转换 | [cast](https://github.com/spf13/cast) | 类型转换默认使用 `github.com/spf13/cast`；仅当原生写法更清晰（如简单数值转换 `int64(count)`、字节切片转字符串 `string(body)`），或 `cast` 无法满足转换语义及错误处理要求时，才使用 Go 原生转换或标准库 |
+| 集合操作 | [lo](https://github.com/samber/lo) | 集合操作默认使用 `github.com/samber/lo`（如映射、过滤、去重）；仅当原生循环能更清晰地表达控制流、避免复杂嵌套，或 `lo` 无法满足操作语义及明确的性能要求时，才使用原生实现 |
 | 日志 | Zap + Lumberjack | `pkg/log` 首次日志时创建默认实例，输出 JSON 到 stdout 与日志文件并按大小轮转；独立实例的完整配置由调用方传入，见 [使用说明](pkg/log/README.md) |
 | 错误处理 | 自定义错误 | 承载业务错误码、错误消息等信息，供接口层统一解析 |
 | 依赖注入 | Wire | 编译期依赖注入与依赖组装 |
