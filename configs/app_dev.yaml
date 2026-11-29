@@ -1,3 +1,7 @@
+hello:
+  baseurl: "https://example.com/api"
+  timeout: 5s
+
 async:
   concurrency: 4
   max_blocking_tasks: 1000

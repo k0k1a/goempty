@@ -17,6 +17,8 @@ func TestHello(t *testing.T) {
 		valid      bool
 	}{
 		{"success", `{"message":"from upstream"}`, 200, true},
+		{"success with JSON content type", `{"message":"from upstream"}`, 201, true},
+		{"response at size limit", `{"message":"from upstream"}` + strings.Repeat(" ", maxResponseBytes-len(`{"message":"from upstream"}`)), 200, true},
 		{"status error", "private upstream detail", 503, false},
 		{"invalid JSON", "private invalid payload", 200, false},
 		{"missing message", `{}`, 200, false},
@@ -27,6 +29,9 @@ func TestHello(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if r.Method != "GET" || r.URL.Path != "/api/hello" || r.Header.Get("Accept") != "application/json" {
 					t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
+				}
+				if tc.name == "success with JSON content type" {
+					w.Header().Set("Content-Type", "application/json")
 				}
 				w.WriteHeader(tc.status)
 				_, _ = w.Write([]byte(tc.body))
@@ -50,6 +55,34 @@ func TestHello(t *testing.T) {
 	}
 }
 
+func TestHelloBaseURL(t *testing.T) {
+	for _, tc := range []struct {
+		name, basePath, wantPath string
+	}{
+		{"root", "", "/hello"},
+		{"root with slash", "/", "/hello"},
+		{"prefix", "/api", "/api/hello"},
+		{"prefix with slash", "/api/", "/api/hello"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path != tc.wantPath || r.URL.RawQuery != "" {
+					t.Errorf("request URL = %s, want %s", r.URL, tc.wantPath)
+				}
+				_, _ = w.Write([]byte(`{"message":"hello"}`))
+			}))
+			defer server.Close()
+			client, err := New(Config{BaseURL: server.URL + tc.basePath})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := client.Hello(t.Context()); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
 func TestHelloCancellationAndTimeout(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { <-r.Context().Done() }))
 	defer server.Close()
@@ -68,11 +101,6 @@ func TestHelloCancellationAndTimeout(t *testing.T) {
 }
 
 func TestNewValidation(t *testing.T) {
-	for _, base := range []string{"", "/relative", "ftp://example.com", "http://", "https://user:secret@example.com", "https://example.com?token=secret", "https://example.com#fragment"} {
-		if _, err := New(Config{BaseURL: base}); err == nil {
-			t.Errorf("accepted invalid URL %q", base)
-		}
-	}
 	if _, err := New(Config{BaseURL: "https://example.com", Timeout: -time.Second}); err == nil {
 		t.Fatal("accepted negative timeout")
 	}

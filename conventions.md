@@ -55,7 +55,7 @@
 
 传递已有 Context，设置超时，检查 HTTP 与业务状态，限制并解析响应，可靠关闭响应体，不泄露凭据或上游原始响应。仅按幂等性和实际协议设计重试。
 
-模板默认不发起外部请求。使用标准库的最小示例见 [Hello 客户端](internal/repo/webapi/hello/README.md)。
+模板默认不发起外部请求。使用 `github.com/go-resty/resty/v2` 的最小示例见 [Hello 客户端](internal/repo/webapi/hello/README.md)：配置类型放在客户端同包 `config.go`，YAML 按业务名设置顶层配置节，提供 `baseurl`、`timeout` 等字段；接口 path 在代码中定义，接口参数和响应类型放在同包 `model.go` 中。
 
 ## 配置
 

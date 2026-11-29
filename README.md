@@ -87,7 +87,7 @@ MySQL / PostgreSQL / Redis / MongoDB 真实服务测试在缺少对应变量时�
 | [MongoDB](pkg/mongodb/README.md) | 客户端封装、配置和连接测试 |
 | [异步任务池](pkg/async/README.md)、[事件分发](pkg/event/README.md) | Ants 并发控制、一对多处理及关闭语义 |
 | [游标分页](pkg/cursor/README.md) | 签名游标编解码、scope 与用户绑定 |
-| [外部 HTTP 示例](internal/repo/webapi/hello/README.md) | 标准库客户端、超时、取消和响应解析 |
+| [外部 HTTP 示例](internal/repo/webapi/hello/README.md) | Resty 客户端、BaseURL 配置、接口模型、超时和取消 |
 | [Swagger](docs/swagger/README.md) | 注释与离线文档生成 |
 
 修改 Wire 声明后，在根目录运行以下命令并检查生成差异；普通构建无需生成：

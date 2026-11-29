@@ -54,6 +54,23 @@ func TestLoadDatabaseConfiguration(t *testing.T) {
 	}
 }
 
+func TestLoadHelloConfiguration(t *testing.T) {
+	setupConfig(t, "app_dev.yaml", `hello:
+  baseurl: "https://example.com/api"
+  timeout: 3s
+`)
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Hello.BaseURL != "https://example.com/api" || cfg.Hello.Timeout != 3*time.Second {
+		t.Fatalf("hello = %+v", cfg.Hello)
+	}
+	if Get().Hello != cfg.Hello {
+		t.Fatal("Hello configuration snapshot differs from startup configuration")
+	}
+}
+
 func TestLoadAsyncConfiguration(t *testing.T) {
 	setupConfig(t, "app_dev.yaml", "async:\n  concurrency: 8\n  max_blocking_tasks: 200\n  timeout: 15s\n")
 	cfg, err := Load()
@@ -183,6 +200,8 @@ func TestLoadInvalidConfiguration(t *testing.T) {
 	}{
 		{name: "malformed yaml", content: "setting: [", want: "config: read"},
 		{name: "unknown field", content: "unknown: true", want: "config: decode"},
+		{name: "invalid Hello duration", content: "hello:\n  timeout: invalid", want: "config: decode"},
+		{name: "unknown Hello option", content: "hello:\n  path: /hello", want: "config: decode"},
 		{name: "removed http section", content: "http:\n  addr: ':9090'", want: "config: decode"},
 		{name: "removed shutdown timeout", content: "shutdown_timeout: 20s", want: "config: decode"},
 		{name: "invalid database duration", content: "mysql:\n  conn_max_lifetime: invalid", want: "config: decode"},

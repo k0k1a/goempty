@@ -5,6 +5,7 @@ import (
 	"sync"
 	"time"
 
+	"goempty/internal/repo/webapi/hello"
 	"goempty/pkg/async"
 	"goempty/pkg/db"
 	"goempty/pkg/httpserver"
@@ -16,6 +17,7 @@ import (
 
 // Config contains file settings and startup settings supplied by the entry point.
 type Config struct {
+	Hello           hello.Config         `mapstructure:"hello"`
 	Async           async.Config         `mapstructure:"async"`
 	MySQL           db.Config            `mapstructure:"mysql"`
 	Postgres        postgres.Config      `mapstructure:"postgres"`
