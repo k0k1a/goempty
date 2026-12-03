@@ -270,7 +270,7 @@ func TestRunShutdown(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			jobs, err := scheduler.New(scheduler.Config{})
+			jobs, err := scheduler.New(scheduler.Config{Locker: testJobLocker{}, LockTTL: 15 * time.Second})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -369,11 +369,17 @@ func newHTTPTestApp(cfg config.Config) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	jobs, err := newScheduler(&jobDependencies{HelloService: helloService})
+	jobs, err := newScheduler(&jobDependencies{HelloService: helloService, Locker: testJobLocker{}})
 	if err != nil {
 		return nil, err
 	}
 	return newApp(server, jobs, tasks, events, nil, &eventDependencies{HelloService: helloService}, cfg.ShutdownTimeout, mysqlHandle{}, postgresHandle{}, nil, nil)
+}
+
+type testJobLocker struct{}
+
+func (testJobLocker) TryLock(context.Context, string, time.Duration) (bool, error) {
+	return true, nil
 }
 
 func newTestTasks(t *testing.T, cfg async.Config) (*async.Pool, *event.Bus) {

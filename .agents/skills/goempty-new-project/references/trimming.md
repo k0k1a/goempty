@@ -20,10 +20,10 @@
 | MySQL | `pkg/db/` | MySQL 配置字段与全部环境 mysql 段、newMySQL、App mysql 字段与注入、Wire、驱动依赖、清理和数据库专属说明；包装类型按单库/双库规则处理 |
 | PostgreSQL | `pkg/postgres/` | Postgres 配置字段与全部环境 postgres 段、newPostgres、App postgres 字段与注入、Wire、驱动依赖、清理和数据库专属说明；与 MySQL 独立选择 |
 | MongoDB | `pkg/mongodb/` | MongoDB 配置与 YAML、provider、App 客户端与清理、Driver 依赖、专属建模与原子更新规则 |
-| Redis | `pkg/redis/` | Redis 配置与 YAML、provider、App 客户端与清理、go-redis 依赖和 Redis 专属说明 |
+| Redis | `pkg/redis/` 的客户端和配置代码 | Redis 配置与各环境 YAML、`newRedis`、App 客户端与清理、go-redis 依赖和 Redis 专属说明；可独立于定时任务保留 |
 | Kafka 生产者 | 完整 `pkg/kafka/` 生产代码；`internal/repo/publisher/hello.go`、`internal/service/hello_message.go`、消息 Entity 和 HelloService 发布依赖；有 HTTP 时包括发布 Handler 与 POST 示例路由 | config.Config.Kafka 与 kafka 段、newKafkaProducer、Wire、发布接口绑定与清理；不因 pkg 内包含消费者代码就增加消费配置、demo 或 App 消费者装配 |
 | Kafka 消费者 | 完整 `pkg/kafka/` 生产代码；`internal/consumer/hello.go`、消息 Entity、HelloService.LogGreeting、`internal/app/messaging.go` | config.Config.KafkaConsumer 与 kafka_consumer 段、Wire、消费者注册、App consumers 的启动、Done 等待和关闭；不增加生产配置、发布 demo 或发布路由 |
-| 定时任务 | `pkg/scheduler/`、`internal/job/hello.go`、jobs 注册、HelloService.PublishGreeting 及发布接口 | scheduler provider、Wire、App 参数与启停、cron 依赖；现有 demo 依赖事件总线和异步任务池，必须连带保留，不留零任务调度器 |
+| 定时任务 | `pkg/scheduler/`、`pkg/redis/locker.go`、`internal/job/hello.go`、jobs 注册、HelloService.PublishGreeting 及发布接口 | 调度装配、Wire、App 参数与启停、cron 和 `github.com/bsm/redislock` 依赖；调度锁依赖 Redis，现有 demo 依赖进程内事件总线和异步任务池，三者均须连带保留，不留零任务调度器 |
 | 异步任务池 | `pkg/async/` | config.Config.Async 与 async 段、provider、Wire、App 参数与启停、Ants 依赖；事件总线存在时不能移除 |
 | 进程内事件总线 | `pkg/event/`、`internal/event/hello.go`、事件 Entity、HelloService.LogGreeting 与 events 注册 | provider、Wire、订阅装配、App 参数与启停；依赖异步任务池。未选定时任务时仍保留订阅 demo，由后续业务发布事件 |
 
@@ -43,6 +43,7 @@
 - App.New、Run、Shutdown 只装配所选运行能力，移除未选组件的参数、字段、校验、import 和等待逻辑，不用 nil、空切片或空接口占位。
 - MySQL 和 PostgreSQL 只有一种时，newMySQL 或 newPostgres 返回 `(*gorm.DB, func(), error)`，newApp 和受影响注入点直接传递 `*gorm.DB`；移除 mysqlHandle、postgresHandle 和 `.DB` 解包。Redis、MongoDB 不影响此判断。
 - 两种关系型数据库都保留时，使用 mysqlHandle、postgresHandle 区分 Wire provider；单库和双库均保留清理函数、初始化失败清理和 App 退出清理。同步新增第二种数据库时，先将原注入点的适配纳入确认范围。
+- 保留定时任务时，`newSchedulerLocker` 复用 `newRedis` 提供的共享客户端，并在 Wire 将 `*redis.Locker` 绑定到 `scheduler.Locker`。保留 Redis 且裁剪定时任务时，移除 `pkg/redis/locker.go`、调度锁 provider、Wire 绑定及其专属 `bsm/redislock` 依赖，保留 Redis 客户端装配和清理。
 - 无 HTTP 时移除 PORT、httpserver.Config 与监听，App 等待所选消费者或调度器退出；有 HTTP 时确保 Swagger 同时接入。
 - 移除 Kafka 消费者时去掉 App consumers 参数与校验、克隆、Start、Done 等待、Stop 和关闭等待，不删除仍随生产者保留的 pkg/kafka 消费代码。
 - 保持取消传播、关闭超时、清理幂等及初始化失败释放；检查 channel 发送、等待与错误合并成对。
@@ -65,9 +66,9 @@
 
 1. 未给组件集合 → 列出可选项与依赖并询问，不写文件；列表不含分页、独立 Swagger 或迁移选项。
 2. 只选 HTTP → 公共基线、分页与 cursor、Hello 与外部 HTTP demo、健康端点、Swagger 注释/脚本/JSON/YAML/生成命令存在；无存储、Kafka、调度和发布接口，Wire/build/vet 通过。
-3. HTTP + MySQL + Redis → 单关系型数据库直接注入 *gorm.DB，无两种 Handle 包装；HTTP 配套 Swagger，配置、根文档和 demo 一致。
+3. HTTP + MySQL + Redis → 单关系型数据库直接注入 *gorm.DB，无两种 Handle 包装；HTTP 配套 Swagger，配置、根文档和 demo 一致；有 Redis 客户端和清理逻辑，无调度锁代码、Wire 绑定或 `bsm/redislock` 依赖。
 4. HTTP + PostgreSQL + Redis → 无 MySQL，newPostgres 与 newApp 直接使用 *gorm.DB，无包装类型，Postgres 清理完整。
-5. MongoDB + 定时任务 → 连带事件总线、异步任务池与 HelloJob/订阅 demo；无 HTTP、PORT、Swagger，分页和公共工具仍在，取消退出和清理完整。
+5. MongoDB + 定时任务 → 连带 Redis、进程内事件总线、异步任务池与 HelloJob/订阅 demo；各环境 Redis 配置齐全，Wire 通过共享 Redis 客户端装配调度锁，生成后 build/vet 通过；无 HTTP、PORT、Swagger，分页和公共工具仍在，取消退出和清理完整。
 6. 只选 Kafka 消费者 → pkg/kafka 含完整生产者和消费者生产代码；只保留消费配置、消费 demo、App 消费启停，无生产配置、发布 demo、HTTP 与 Swagger。
 7. HTTP + Kafka 生产者 → pkg/kafka 仍包含消费者代码；有发布 demo、发布路由和 Swagger，无消费配置、消费 demo、App consumers 装配。
 8. 全部组件 → 双库分别以 mysqlHandle/postgresHandle 注入，Kafka 两侧装配与 demo 完整，HTTP 配套 Swagger，项目身份替换正确。

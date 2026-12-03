@@ -46,11 +46,20 @@ func initialize(ctx context.Context, cfg config.Config) (*App, func(), error) {
 		cleanup()
 		return nil, nil, err
 	}
+	redisConfig := cfg.Redis
+	client, cleanup2, err := newRedis(ctx, redisConfig)
+	if err != nil {
+		cleanup()
+		return nil, nil, err
+	}
+	locker := newSchedulerLocker(client)
 	appJobDependencies := &jobDependencies{
 		HelloService: helloService,
+		Locker:       locker,
 	}
 	scheduler, err := newScheduler(appJobDependencies)
 	if err != nil {
+		cleanup2()
 		cleanup()
 		return nil, nil, err
 	}
@@ -60,6 +69,7 @@ func initialize(ctx context.Context, cfg config.Config) (*App, func(), error) {
 	}
 	v, err := newMessagingConsumers(consumerConfig, appMessagingDependencies)
 	if err != nil {
+		cleanup2()
 		cleanup()
 		return nil, nil, err
 	}
@@ -68,20 +78,14 @@ func initialize(ctx context.Context, cfg config.Config) (*App, func(), error) {
 	}
 	duration := cfg.ShutdownTimeout
 	dbConfig := cfg.MySQL
-	appMysqlHandle, cleanup2, err := newMySQL(ctx, dbConfig)
-	if err != nil {
-		cleanup()
-		return nil, nil, err
-	}
-	postgresConfig := cfg.Postgres
-	appPostgresHandle, cleanup3, err := newPostgres(ctx, postgresConfig)
+	appMysqlHandle, cleanup3, err := newMySQL(ctx, dbConfig)
 	if err != nil {
 		cleanup2()
 		cleanup()
 		return nil, nil, err
 	}
-	redisConfig := cfg.Redis
-	client, cleanup4, err := newRedis(ctx, redisConfig)
+	postgresConfig := cfg.Postgres
+	appPostgresHandle, cleanup4, err := newPostgres(ctx, postgresConfig)
 	if err != nil {
 		cleanup3()
 		cleanup2()

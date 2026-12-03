@@ -11,6 +11,8 @@ import (
 	"goempty/internal/service"
 	"goempty/pkg/async"
 	"goempty/pkg/event"
+	"goempty/pkg/redis"
+	"goempty/pkg/scheduler"
 
 	"github.com/google/wire"
 )
@@ -35,6 +37,8 @@ func initialize(ctx context.Context, cfg config.Config) (*App, func(), error) {
 		wire.Struct(new(httpDependencies), "*"),
 		newHTTPServer,
 		wire.Struct(new(jobDependencies), "*"),
+		newSchedulerLocker,
+		wire.Bind(new(scheduler.Locker), new(*redis.Locker)),
 		newScheduler,
 		wire.Struct(new(eventDependencies), "*"),
 		wire.Struct(new(messagingDependencies), "*"),

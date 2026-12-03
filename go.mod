@@ -3,6 +3,7 @@ module goempty
 go 1.27
 
 require (
+	github.com/bsm/redislock v0.10.0
 	github.com/fsnotify/fsnotify v1.9.0
 	github.com/gin-contrib/cors v1.7.10
 	github.com/gin-contrib/requestid v1.0.9

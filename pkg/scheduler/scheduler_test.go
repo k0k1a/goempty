@@ -10,17 +10,23 @@ import (
 )
 
 func TestConfigurationAndRegistration(t *testing.T) {
-	if _, err := New(Config{Timezone: "Missing/Zone"}); err == nil {
+	if _, err := New(Config{Timezone: "Missing/Zone", Locker: testLocker{}, LockTTL: 15 * time.Second}); err == nil {
 		t.Fatal("invalid timezone accepted")
 	}
+	if _, err := New(Config{LockTTL: 15 * time.Second}); err == nil {
+		t.Fatal("missing locker accepted")
+	}
+	if _, err := New(Config{Locker: testLocker{}}); err == nil {
+		t.Fatal("missing lock TTL accepted")
+	}
 	s := newTestScheduler(t)
-	valid := testTask{name: "valid", spec: "0 * * * *", run: func(context.Context) error { return nil }}
+	valid := testTask{name: "valid", spec: "0 * * * *", timeout: time.Second, run: func(context.Context) error { return nil }}
 	for _, task := range []testTask{
-		{name: "", spec: valid.spec, run: valid.run},
-		{name: " padded ", spec: valid.spec, run: valid.run},
+		{name: "", spec: valid.spec, timeout: valid.timeout, run: valid.run},
+		{name: " padded ", spec: valid.spec, timeout: valid.timeout, run: valid.run},
 		{name: "negative", spec: valid.spec, run: valid.run, timeout: -time.Second},
-		{name: "bad-spec", spec: "invalid", run: valid.run},
-		{name: "six-fields", spec: "* * * * * *", run: valid.run},
+		{name: "bad-spec", spec: "invalid", timeout: valid.timeout, run: valid.run},
+		{name: "six-fields", spec: "* * * * * *", timeout: valid.timeout, run: valid.run},
 	} {
 		if err := s.Register(task); err == nil {
 			t.Fatalf("invalid task %q accepted", task.name)
@@ -42,7 +48,7 @@ func TestConfigurationAndRegistration(t *testing.T) {
 	if err := s.Start(context.Background()); err != nil {
 		t.Fatalf("repeated Start: %v", err)
 	}
-	if err := s.Register(testTask{name: "late", spec: valid.spec, run: valid.run}); err == nil {
+	if err := s.Register(testTask{name: "late", spec: valid.spec, timeout: valid.timeout, run: valid.run}); err == nil {
 		t.Fatal("registration after Start accepted")
 	}
 }
@@ -62,6 +68,8 @@ func TestTimezoneDefaultsAndOverrides(t *testing.T) {
 		{name: "explicit Shanghai", cfg: Config{Timezone: "Asia/Shanghai"}, zone: "Asia/Shanghai", hour: 8},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			tt.cfg.Locker = testLocker{}
+			tt.cfg.LockTTL = 15 * time.Second
 			s, err := New(tt.cfg)
 			if err != nil {
 				t.Fatal(err)
@@ -94,7 +102,7 @@ func TestLifecycle(t *testing.T) {
 	if err := s.Start(context.Background()); err == nil {
 		t.Fatal("restart after Stop accepted")
 	}
-	if err := s.Register(testTask{name: "stopped", spec: "@hourly", run: func(context.Context) error { return nil }}); err == nil {
+	if err := s.Register(testTask{name: "stopped", spec: "@hourly", timeout: time.Second, run: func(context.Context) error { return nil }}); err == nil {
 		t.Fatal("registration after Stop accepted")
 	}
 }
@@ -105,7 +113,7 @@ func TestConcurrentDuplicateRegistration(t *testing.T) {
 	var wg sync.WaitGroup
 	for range 10 {
 		wg.Go(func() {
-			if err := s.Register(testTask{name: "same", spec: "@hourly", run: func(context.Context) error { return nil }}); err == nil {
+			if err := s.Register(testTask{name: "same", spec: "@hourly", timeout: time.Second, run: func(context.Context) error { return nil }}); err == nil {
 				accepted.Add(1)
 			}
 		})
@@ -214,7 +222,7 @@ func TestStopCancelsAndWaitsForRunningTask(t *testing.T) {
 	s := newTestScheduler(t)
 	entered, canceled, release := make(chan struct{}), make(chan struct{}), make(chan struct{})
 	defer close(release)
-	if err := s.Register(testTask{name: "shutdown", spec: "@every 1s", run: func(ctx context.Context) error {
+	if err := s.Register(testTask{name: "shutdown", spec: "@every 1s", timeout: 5 * time.Second, run: func(ctx context.Context) error {
 		close(entered)
 		<-ctx.Done()
 		close(canceled)
@@ -242,9 +250,13 @@ func TestStopCancelsAndWaitsForRunningTask(t *testing.T) {
 func TestRealSchedulingAndParentCancellation(t *testing.T) {
 	s := newTestScheduler(t)
 	finished := make(chan struct{})
-	ctx, cancel := context.WithCancel(context.Background())
+	deadline := time.Now().Add(5 * time.Second)
+	ctx, cancel := context.WithDeadline(context.Background(), deadline)
 	defer cancel()
 	if err := s.Register(testTask{name: "scheduled", spec: "@every 1s", run: func(ctx context.Context) error {
+		if got, ok := ctx.Deadline(); !ok || !got.Equal(deadline) {
+			t.Errorf("task deadline = %v, want parent deadline %v", got, deadline)
+		}
 		cancel()
 		<-ctx.Done()
 		close(finished)
@@ -258,9 +270,15 @@ func TestRealSchedulingAndParentCancellation(t *testing.T) {
 	s.cron.Entries()[0].Job.Run()
 }
 
+type testLocker struct{}
+
+func (testLocker) TryLock(context.Context, string, time.Duration) (bool, error) {
+	return true, nil
+}
+
 func newTestScheduler(t *testing.T) *Scheduler {
 	t.Helper()
-	s, err := New(Config{})
+	s, err := New(Config{Locker: testLocker{}, LockTTL: 15 * time.Second})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -270,6 +288,7 @@ func newTestScheduler(t *testing.T) *Scheduler {
 func registerTestTask(t *testing.T, s *Scheduler, task testTask) {
 	t.Helper()
 	task.spec = "@every 1h"
+	task.timeout = 5 * time.Second
 	if err := s.Register(task); err != nil {
 		t.Fatal(err)
 	}

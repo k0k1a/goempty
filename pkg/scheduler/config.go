@@ -9,6 +9,10 @@ import (
 // application entry point may configure before constructing the scheduler.
 type Config struct {
 	Timezone string
+	// Locker is required and shared by every task.
+	Locker Locker
+	// LockTTL is the minimum lease duration. A longer task timeout extends it.
+	LockTTL time.Duration
 }
 
 func (c Config) location() (*time.Location, error) {

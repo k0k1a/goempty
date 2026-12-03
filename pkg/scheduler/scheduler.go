@@ -28,11 +28,19 @@ type Task interface {
 	Run(ctx context.Context) error
 }
 
+// Locker attempts to acquire a task lease without waiting for another holder.
+type Locker interface {
+	// TryLock returns false with no error when the key is held. The lock expires after ttl.
+	TryLock(ctx context.Context, key string, ttl time.Duration) (bool, error)
+}
+
 // Scheduler is constructed with New. Register tasks before Start. A stopped
 // scheduler cannot be restarted. Different tasks may execute concurrently.
 type Scheduler struct {
 	mu      sync.Mutex
 	cron    *cron.Cron
+	locker  Locker
+	lockTTL time.Duration
 	names   map[string]struct{}
 	started bool
 	stopped bool
@@ -47,14 +55,23 @@ func New(cfg Config) (*Scheduler, error) {
 	if err != nil {
 		return nil, err
 	}
+	if cfg.Locker == nil {
+		return nil, errors.New("scheduler: locker is required")
+	}
+	if cfg.LockTTL < time.Millisecond {
+		return nil, errors.New("scheduler: lock TTL must be at least one millisecond")
+	}
 	return &Scheduler{
-		cron:  cron.New(cron.WithLocation(loc), cron.WithLogger(cronLogger{})),
-		names: make(map[string]struct{}),
+		cron:    cron.New(cron.WithLocation(loc), cron.WithLogger(cronLogger{})),
+		locker:  cfg.Locker,
+		lockTTL: cfg.LockTTL,
+		names:   make(map[string]struct{}),
 	}, nil
 }
 
 // Register validates a task and rejects duplicate names or registration after Start.
 // Specs use five fields (minute first), or descriptors such as @every 10m.
+// Tasks must stop accessing protected resources before their lease expires.
 func (s *Scheduler) Register(task Task) error {
 	if task == nil {
 		return errors.New("scheduler: task is required")
@@ -145,7 +162,21 @@ func (s *Scheduler) execute(task Task) {
 		return
 	}
 	ctx = context.WithValue(ctx, "trace_id", traceID.String())
-	if timeout := task.Timeout(); timeout > 0 {
+	timeout := task.Timeout()
+	lockTTL := max(s.lockTTL, timeout)
+	locked, err := s.locker.TryLock(ctx, name, lockTTL)
+	if err != nil {
+		log.Error(ctx, "Acquire scheduled task lock failed", zap.String("task_name", name), zap.Error(err))
+		return
+	}
+	if !locked {
+		log.Info(ctx, "Scheduled task skipped", zap.String("task_name", name), zap.String("reason", "lock held"))
+		return
+	}
+	if ctx.Err() != nil {
+		return
+	}
+	if timeout > 0 {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, timeout)
 		defer cancel()
