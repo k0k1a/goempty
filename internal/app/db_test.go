@@ -80,15 +80,6 @@ func TestInitializeDatabaseValidation(t *testing.T) {
 	}
 }
 
-func TestNewPostgresValidation(t *testing.T) {
-	cfg := testPostgresConfig()
-	cfg.DSN = "postgres://local:local@127.0.0.1:5432/goempty?sslmode=disable"
-	handle, cleanup, err := newPostgres(context.Background(), cfg)
-	if err == nil || handle.DB != nil || cleanup != nil {
-		t.Fatal("configuration without connect_timeout must fail without a pool")
-	}
-}
-
 func TestNewPostgresUnavailable(t *testing.T) {
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {

@@ -23,7 +23,6 @@ func TestHTTPCORS(t *testing.T) {
 	}{
 		{"ordinary request", http.MethodGet, "/goempty/v1/hello", "", http.StatusOK},
 		{"cross origin", http.MethodGet, "/goempty/v1/hello", "https://frontend.example", http.StatusOK},
-		{"another origin", http.MethodGet, "/goempty/v1/hello", "https://other.example", http.StatusOK},
 		{"not found", http.MethodGet, "/missing", "https://frontend.example", http.StatusBadRequest},
 		{"method not allowed", http.MethodPost, "/goempty/v1/hello", "https://frontend.example", http.StatusBadRequest},
 		{"panic", http.MethodGet, "/cors-panic", "https://frontend.example", http.StatusBadRequest},

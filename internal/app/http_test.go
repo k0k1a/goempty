@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"goempty/internal/entity"
-	"goempty/internal/repo/db"
 	"goempty/internal/service"
 
 	"github.com/gin-gonic/gin"
@@ -57,12 +56,10 @@ func TestHTTPHelloRoute(t *testing.T) {
 		t.Fatalf("code must be present as JSON number 0: %s", response.Body.String())
 	}
 
-	for _, path := range []string{"/", "/missing"} {
-		response := httptest.NewRecorder()
-		handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, path, nil))
-		if response.Code != http.StatusBadRequest {
-			t.Errorf("GET %s status = %d, want %d", path, response.Code, http.StatusBadRequest)
-		}
+	response = httptest.NewRecorder()
+	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/", nil))
+	if response.Code != http.StatusBadRequest {
+		t.Errorf("GET / status = %d, want %d", response.Code, http.StatusBadRequest)
 	}
 }
 
@@ -184,31 +181,14 @@ func TestHTTPFrameworkErrors(t *testing.T) {
 		})
 	}
 	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/goempty/v1/hello", nil))
+	if recorder.Code != http.StatusOK {
+		t.Errorf("GET /goempty/v1/hello after panic: status = %d, want %d", recorder.Code, http.StatusOK)
+	}
+	recorder = httptest.NewRecorder()
 	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/written-panic", nil))
 	if recorder.Code != http.StatusOK || recorder.Body.String() != "already sent" {
 		t.Fatalf("response corrupted after panic: %d %s", recorder.Code, recorder.Body.String())
-	}
-}
-
-func TestHTTPRecovery(t *testing.T) {
-	handler := newHTTPHandler(&httpDependencies{
-		HelloService: newTestHelloService(db.NewHelloRepo()),
-	})
-	handler.GET("/panic", func(c *gin.Context) {
-		panic("test recovery")
-	})
-	for _, tc := range []struct {
-		path   string
-		status int
-	}{
-		{"/panic", http.StatusBadRequest},
-		{"/goempty/v1/hello", http.StatusOK},
-	} {
-		response := httptest.NewRecorder()
-		handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, tc.path, nil))
-		if response.Code != tc.status {
-			t.Errorf("GET %s status = %d, want %d", tc.path, response.Code, tc.status)
-		}
 	}
 }
 

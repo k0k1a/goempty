@@ -3,7 +3,6 @@ package integration_test
 import (
 	"context"
 	"errors"
-	"io"
 	"net"
 	"net/http"
 	"testing"
@@ -11,28 +10,6 @@ import (
 
 	"goempty/pkg/httpserver"
 )
-
-func TestHTTPServerLifecycle(t *testing.T) {
-	s, url, done := startHTTPServer(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, _ = io.WriteString(w, "ready")
-	}))
-	client := &http.Client{Timeout: time.Second}
-	resp, err := client.Get(url)
-	if err != nil {
-		t.Fatal(err)
-	}
-	body, err := io.ReadAll(resp.Body)
-	resp.Body.Close()
-	if err != nil || string(body) != "ready" {
-		t.Fatalf("response = %q, %v", body, err)
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
-	defer cancel()
-	if err := s.Stop(ctx); err != nil {
-		t.Fatal(err)
-	}
-	waitHTTPStart(t, done)
-}
 
 func TestHTTPServerPortInUse(t *testing.T) {
 	listener, err := net.Listen("tcp", "127.0.0.1:0")

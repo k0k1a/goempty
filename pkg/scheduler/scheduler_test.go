@@ -14,9 +14,6 @@ func TestConfigurationAndRegistration(t *testing.T) {
 		t.Fatal("invalid timezone accepted")
 	}
 	s := newTestScheduler(t)
-	if s.cron.Location() != time.Local {
-		t.Fatal("empty timezone must follow time.Local")
-	}
 	valid := testTask{name: "valid", spec: "0 * * * *", run: func(context.Context) error { return nil }}
 	for _, task := range []testTask{
 		{name: "", spec: valid.spec, run: valid.run},

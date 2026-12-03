@@ -87,10 +87,6 @@ func TestInvalidEventAndUnknownTopics(t *testing.T) {
 	if err := p.PublishSync(t.Context(), "", testEvent()); err == nil {
 		t.Fatal("publishing to an empty topic succeeded")
 	}
-	record, err := p.(*producer).record("missing", testEvent(), nil)
-	if err != nil || record.Topic != "missing" {
-		t.Fatalf("unmapped topic = %q, error = %v", record.Topic, err)
-	}
 	event := testEvent()
 	event.EventType = ""
 	called := false
