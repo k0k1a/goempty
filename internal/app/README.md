@@ -87,7 +87,9 @@ Wire 官方仓库已归档，生成工具固定使用 v0.7.0：https://github.co
 
 任务在 `internal/job` 实现 `scheduler.Task`，在 [jobs.go](jobs.go) 构造并注册。新增 Service 依赖时更新 Wire 声明并运行 `make wire`。注册失败会使应用初始化失败。
 
-模板调度器使用零配置，采用构造时的 `time.Local`。`cmd/app` 在加载配置、启动文件监听和组装应用前将本地时区设为 `Asia/Shanghai`。进程时间、Zap 日志时间和 MySQL DSN 的 `loc=Local` 也使用该设置。直接调用 `app.Initialize` 的其他入口应按需要设置进程时区。数据库服务端和会话时区由各自环境决定。 [表达式和运行行为](../../pkg/scheduler/README.md)
+模板复用共享 Redis 客户端为 Scheduler 装配分布式锁，并将基础 `LockTTL` 设为 15 秒。 [调度器用法](../../pkg/scheduler/README.md)
+
+模板调度器采用构造时的 `time.Local`。`cmd/app` 在加载配置、启动文件监听和组装应用前将本地时区设为 `Asia/Shanghai`。进程时间、Zap 日志时间和 MySQL DSN 的 `loc=Local` 也使用该设置。直接调用 `app.Initialize` 的其他入口应按需要设置进程时区。数据库服务端和会话时区由各自环境决定。
 
 ## 异步任务与事件
 

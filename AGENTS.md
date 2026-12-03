@@ -25,7 +25,7 @@
 | MongoDB 建模或原子更新 | [事务职责](architecture.md#事务职责)、[MongoDB 原子性](conventions.md#mongodb-原子性) |
 | 数据库结构变更或迁移脚本 | [数据库变更](conventions.md#数据库变更) |
 | 缓存 | [缓存接入](architecture.md#缓存接入)、[缓存使用规范](conventions.md#缓存使用规范) |
-| 定时任务 | [任务入口与装配](architecture.md#定时任务)、[调度约定](conventions.md#定时任务) |
+| 定时任务与分布式锁 | [任务入口与装配](architecture.md#定时任务)、[调度约定](conventions.md#定时任务) |
 | 文件定位或测试放置 | [目录结构](architecture.md#目录结构)、[测试放置](architecture.md#测试放置) |
 
 ## 文档职责
@@ -50,6 +50,7 @@
 - 校验按职责与调用契约分配。保留业务约束和真实可达的异常处理，不重复检查在当前使用点仍有明确保证的条件，不为假想的调用误用添加防御分支。 [校验与调用契约](conventions.md#校验与调用契约)
 - 业务实体的判断和状态转换，若仅依赖自身字段和显式参数，优先封装为实体方法。适用边界见 [对象与复用](architecture.md#对象与复用)。
 - `internal/app` 负责装配本项目启用的入口和运行组件。应用启动前完成路由、任务和订阅的注册，由 App 统一管理启停。 [生命周期](conventions.md#生命周期)
+- 启用定时任务时，`internal/app` 为 Scheduler 装配基于共享 Redis 客户端的分布式锁。Scheduler 统一按任务名加锁。 [任务入口与装配](architecture.md#定时任务) · [调度约定](conventions.md#定时任务)
 - 按目录职责放置对象和错误。跨层传递时不增加仅逐字段复制的对象。 [对象与复用](architecture.md#对象与复用) · [错误与响应适配](architecture.md#错误与响应适配)
 - 业务组件及依赖使用职责后缀。receiver 使用简短名称，同一类型保持一致。 [各层命名规范](architecture.md#各层命名规范)
 - 按需创建目录和接入组件，不添加占位能力，不预设或擅自新增认证方案。

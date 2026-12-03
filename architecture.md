@@ -101,7 +101,9 @@ service 放在同一个 Go 包内，通过业务文件和不同 Service 类型�
 
 任务放在 `internal/job`，实现 `scheduler.Task`。`Run(ctx)` 准备触发本次业务所需的参数，再调用 Service。同一业务可以由 HTTP、MQ、定时任务或事件触发，业务规则统一由 Service 实现。
 
-`internal/app/jobs.go` 接收 Wire 装配的 Service，创建调度器和任务，并在应用启动前完成注册。 [调度行为](conventions.md#定时任务)
+`internal/app/jobs.go` 使用 Wire 提供的 Service 和 `scheduler.Locker` 创建调度器与任务，并在应用启动前完成注册。
+
+Wire 将使用共享 Redis 客户端的 `*redis.Locker` 绑定到 `scheduler.Locker`。锁键按应用名、环境和任务名隔离。同一应用和环境的副本须使用同一个 Redis 逻辑库。 [调度行为](conventions.md#定时任务)
 
 ## 进程内异步任务与事件
 
