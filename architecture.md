@@ -205,14 +205,15 @@ MongoDB 的原子操作与事务同样由 Repo 封装。操作选择、失败语
 │   └── swagger/                    # Swagger 接口文档
 ├── scripts/
 │   └── generate-api-docs/          # Swagger 文档生成入口
+├── .dockerignore                   # Docker 构建上下文排除规则
 ├── .gitignore
 ├── .env.example                    # 按需，环境变量示例
 ├── AGENTS.md                       # 项目规则与文档阅读入口
 ├── architecture.md                 # 目录、分层依赖与事务边界
 ├── CLAUDE.md                       # Claude Code 入口，导入 AGENTS.md
 ├── conventions.md                  # 组件选型与通用约定
-├── Dockerfile                      # 按需，应用镜像构建
-├── docker-compose.yml              # 按需，本地依赖服务编排
+├── Dockerfile                      # 应用镜像构建
+├── compose_tpl.yml                 # 单应用容器部署模板
 ├── Makefile                        # 构建、生成与测试命令
 ├── README.md                       # 项目概览、启动与验证
 ├── go.mod

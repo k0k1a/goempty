@@ -25,6 +25,38 @@ HTTP 路由统一使用 `/goempty/v1` 前缀。`GET /goempty/v1/hello` 返回包
 
 配置文件支持监听重载，但已有 MySQL、PostgreSQL、Redis、MongoDB 连接池不会重建；连接参数以及入口设置的 HTTP、关闭参数变更需重启。完整边界见 [配置说明](config/README.md)。
 
+## Docker Compose 部署
+
+生产和测试各用自己的部署目录。首次部署时，在对应的项目根目录执行 `cp compose_tpl.yml compose.yaml`，后续部署沿用该目录的 `compose.yaml`。Git 跟踪 [Compose 模板](compose_tpl.yml)，部署副本由 Git 忽略。
+
+模板默认以项目名 `goempty-prod` 启动 `goempty-api`，使用 `ENV=prod`、`shared-services-prod` 和宿主机端口 `8090`。测试部署在本地副本中改用 `goempty-test`、`ENV: test`、`shared-services-test` 和可用的宿主机端口，例如 `8091`。服务名和容器端口 `8080` 在各自网络中通用。
+
+拉取代码后，在部署宿主机上填写对应环境的 [configs/app_prod.yaml](configs/app_prod.yaml) 或 [configs/app_test.yaml](configs/app_test.yaml)。准备容器可访问的 MySQL、PostgreSQL、Redis、MongoDB 和 Kafka，按[配置说明](config/README.md)填写连接信息。Kafka 发布需要相应 topic，broker 通告的地址也须能从容器内访问。配置中的 `127.0.0.1` 指容器本身。生产凭据仅保留在部署宿主机。
+
+Compose 将 `./configs` 只读挂载到 `/app/configs`。容器以 UID/GID `65532:65532` 运行，需要能读取配置目录及文件，并能写入 `logs/` 和其中已有的应用日志。
+
+首次部署时，在宿主机上为对应环境创建一次共享网络，例如生产执行 `docker network create shared-services-prod`，测试执行 `docker network create shared-services-test`。同一网络内的容器通过 `http://goempty-api:8080` 访问应用。
+
+在项目根目录执行以下命令。示例中的目录授权适用于未启用用户命名空间映射的 Linux Docker。若已部署过名为 `app` 的旧服务，升级前先核对旧容器并停止它，避免占用 `8090`。
+
+```sh
+mkdir -p ./logs
+sudo chown 65532:65532 ./logs
+docker compose config --quiet
+docker compose up -d --build
+```
+
+应用启动后，可在宿主机检查 HTTP 和日志。以下以生产的 `8090` 为例。
+
+```sh
+curl --fail http://127.0.0.1:8090/goempty/v1/healthz
+docker compose logs --tail=100 goempty-api
+```
+
+宿主机上的 Nginx 可反代到 `127.0.0.1:8090`。同一宿主机部署多个由 Nginx 代理的项目时，为每个项目分配不同的宿主机端口。应用文件日志写入 `logs/app_prod.log`，Docker 单独轮转容器的标准输出和标准错误。健康端点返回 HTTP 200 空响应，Kafka 连通性可通过 `POST /goempty/v1/hello/message` 单独验证。
+
+执行 `docker compose stop` 停止服务。Compose 为应用处理 `SIGTERM` 和清理连接预留 45 秒，正常退出时日志会出现 `Application stopped`。
+
 ## 构建与测试
 
 ```sh

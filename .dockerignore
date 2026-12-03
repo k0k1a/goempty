@@ -1,0 +1,15 @@
+.git
+.idea/
+.vscode/
+.agents/
+configs/
+logs/
+dist/
+bin/
+.env
+.env.*
+*.local.yaml
+*.local.yml
+*.log
+tmp/
+temp/

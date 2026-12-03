@@ -26,6 +26,10 @@ coverage*.html
 /tmp/
 /temp/
 
+# Deployment-specific Compose files
+/compose.yaml
+/compose.yml
+
 # OS
 .DS_Store
 Thumbs.db

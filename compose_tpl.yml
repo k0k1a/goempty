@@ -1,0 +1,40 @@
+name: goempty-prod
+
+services:
+  goempty-api:
+    build: .
+    environment:
+      APP_NAME: app
+      ENV: prod
+      PORT: "8080"
+      LEVEL: info
+    restart: unless-stopped
+    stop_grace_period: 45s
+    mem_limit: 256m
+    cpus: 2.0
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
+    ports:
+      - "127.0.0.1:8090:8080"
+    networks:
+      - shared
+    volumes:
+      - type: bind
+        source: ./configs
+        target: /app/configs
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./logs
+        target: /app/logs
+        bind:
+          create_host_path: false
+
+networks:
+  shared:
+    name: shared-services-prod
+    external: true
