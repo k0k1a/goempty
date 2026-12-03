@@ -1,3 +1,4 @@
+# 复制为对应环境的配置后，填写该环境的连接信息。
 hello:
   baseurl: "https://example.com/api"
   timeout: 5s
@@ -57,3 +58,5 @@ kafka_consumer:
     - hello
   topic_mapping:
     hello: hello-dev
+  max_attempts: 3
+  retry_backoff: 1s

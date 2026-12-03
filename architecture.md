@@ -139,10 +139,8 @@ MongoDB 的原子操作与事务同样由 Repo 封装。操作选择、失败语
 │   └── app/
 │       └── main.go                 # 程序入口，加载配置并启动应用
 ├── config/                         # 应用配置定义、加载与监听
-├── configs/                        # 按服务名_环境.yaml 存放配置
-│   ├── app_dev.yaml
-│   ├── app_test.yaml
-│   └── app_prod.yaml
+├── configs/                        # 环境副本按服务名_环境.yaml 命名，由 Git 忽略
+│   └── app_tpl.yaml                # Git 跟踪的应用配置模板
 ├── internal/
 │   ├── app/                        # 依赖装配与生命周期管理
 │   │   ├── app.go                  # 统一管理应用启停与资源释放

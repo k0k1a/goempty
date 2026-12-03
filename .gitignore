@@ -30,6 +30,10 @@ coverage*.html
 /compose.yaml
 /compose.yml
 
+# Environment-specific application configs
+/configs/*
+!/configs/app_tpl.yaml
+
 # OS
 .DS_Store
 Thumbs.db

@@ -4,9 +4,13 @@
 
 ## 本地启动
 
-1. 准备 MySQL、PostgreSQL 数据库、单机 Redis 和 MongoDB。
-2. 修改 [开发配置](configs/app_dev.yaml) 中的连接信息；不要提交真实生产凭据。程序不会创建数据库或业务表。
-3. 在项目根目录执行：
+准备 MySQL、PostgreSQL 数据库、单机 Redis、MongoDB 和 Kafka。首次在项目根目录启动时，从 [应用配置模板](configs/app_tpl.yaml) 创建开发副本：
+
+```sh
+cp -n configs/app_tpl.yaml configs/app_dev.yaml
+```
+
+在 `configs/app_dev.yaml` 中填写本地连接信息，再从项目根目录启动。程序不会创建数据库或业务表。
 
 ```sh
 go run ./cmd/app
@@ -31,7 +35,16 @@ HTTP 路由统一使用 `/goempty/v1` 前缀。`GET /goempty/v1/hello` 返回包
 
 模板默认以项目名 `goempty-prod` 启动 `goempty-api`，使用 `ENV=prod`、`shared-services-prod` 和宿主机端口 `8090`。测试部署在本地副本中改用 `goempty-test`、`ENV: test`、`shared-services-test` 和可用的宿主机端口，例如 `8091`。服务名和容器端口 `8080` 在各自网络中通用。
 
-拉取代码后，在部署宿主机上填写对应环境的 [configs/app_prod.yaml](configs/app_prod.yaml) 或 [configs/app_test.yaml](configs/app_test.yaml)。准备容器可访问的 MySQL、PostgreSQL、Redis、MongoDB 和 Kafka，按[配置说明](config/README.md)填写连接信息。Kafka 发布需要相应 topic，broker 通告的地址也须能从容器内访问。配置中的 `127.0.0.1` 指容器本身。生产凭据仅保留在部署宿主机。
+如果旧检出目录中的环境配置仍由 Git 跟踪，先备份到检出目录之外，再更新代码并恢复对应副本。首次部署时，在对应部署目录从 [应用配置模板](configs/app_tpl.yaml) 创建本地副本，只执行当前环境对应的命令：
+
+```sh
+# 生产
+cp -n configs/app_tpl.yaml configs/app_prod.yaml
+# 测试
+cp -n configs/app_tpl.yaml configs/app_test.yaml
+```
+
+Git 忽略环境副本。准备容器可访问的 MySQL、PostgreSQL、Redis、MongoDB 和 Kafka，按 [配置说明](config/README.md) 填写当前环境的连接信息。Kafka 发布需要相应 topic，broker 通告的地址也须能从容器内访问。配置中的 `127.0.0.1` 指容器本身。生产凭据仅保留在部署宿主机。
 
 Compose 将 `./configs` 只读挂载到 `/app/configs`。容器以 UID/GID `65532:65532` 运行，需要能读取配置目录及文件，并能写入 `logs/` 和其中已有的应用日志。
 

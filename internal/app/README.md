@@ -32,7 +32,7 @@ go run ./cmd/app
 
 入口只通过环境变量 `PORT` 决定端口，未设置时默认 `8080`；显式设置时必须是 `1～65535` 的整数，空值或非法值启动失败，监听地址为 `:端口`。HTTP 超时固定在入口代码中：ReadHeaderTimeout 为 5 秒，ReadTimeout/WriteTimeout 为 15 秒，IdleTimeout 为 60 秒；不读取 YAML 或 `GOEMPTY_HTTP_*` 环境变量。
 
-关闭超时在入口固定为 10 秒，不从 YAML 或环境变量读取。MySQL DSN 和连接池参数从 YAML 的 `mysql` 段读取，PostgreSQL 从 `postgres` 段读取，Redis 连接参数从 `redis` 段读取，MongoDB 连接参数从 `mongodb` 段读取，不提供环境变量覆盖。本地配置见 `configs/app_dev.yaml`，需先替换本地密码并准备 MySQL、PostgreSQL、Redis、MongoDB 和 Kafka；`kafka.brokers` 为空时启动失败，清空 `kafka_consumer` 只跳过消费者。test/prod 文件保留空模板，不保存线上配置，使用前需填写。完整说明见 [应用配置](../../config/README.md)。
+关闭超时在入口固定为 10 秒，不从 YAML 或环境变量读取。MySQL DSN 和连接池参数从 YAML 的 `mysql` 段读取，PostgreSQL 从 `postgres` 段读取，Redis 连接参数从 `redis` 段读取，MongoDB 连接参数从 `mongodb` 段读取，不提供环境变量覆盖。首次启动前，从 [应用配置模板](../../configs/app_tpl.yaml) 复制对应环境的配置，填写连接信息并准备 MySQL、PostgreSQL、Redis、MongoDB 和 Kafka。环境配置副本由 Git 忽略。`kafka.brokers` 为空时启动失败，清空 `kafka_consumer` 只跳过消费者。完整说明见 [应用配置](../../config/README.md)。
 
 `config.Load()` 同时启动 Viper 文件监听；变化回调直接使用同一 Viper 实例重新反序列化，成功才替换内存配置，失败保留旧值。需要动态配置的业务通过 `config.Get()` 读取快照，不重启应用或重新执行 Wire 组装。
 

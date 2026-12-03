@@ -11,7 +11,17 @@
 | `APP_NAME` | 服务名称 | `app` |
 | `ENV` | 运行环境 | `dev` |
 
-默认在项目根目录执行 `go run ./cmd/app`，读取 `configs/app_dev.yaml`。切换到生产环境示例：
+仓库跟踪 [应用配置模板](../configs/app_tpl.yaml)，环境副本由 Git 忽略。在各自的工作目录中复制模板并填写连接信息：
+
+| 环境 | 首次创建配置的命令 |
+| --- | --- |
+| 开发 | `cp -n configs/app_tpl.yaml configs/app_dev.yaml` |
+| 测试 | `cp -n configs/app_tpl.yaml configs/app_test.yaml` |
+| 生产 | `cp -n configs/app_tpl.yaml configs/app_prod.yaml` |
+
+PowerShell 可使用 `Copy-Item` 复制到所选环境的文件名，复制前先确认目标文件不存在。已有副本继续使用，模板新增字段时按需同步。
+
+默认在项目根目录执行 `go run ./cmd/app`，读取 `configs/app_dev.yaml`。PowerShell 切换到生产环境的示例：
 
 ```powershell
 $env:APP_NAME = "app"
@@ -20,7 +30,7 @@ $env:PORT = "9090"
 go run ./cmd/app
 ```
 
-以上选择 `configs/app_prod.yaml`；先填写该文件中的 MySQL、PostgreSQL、Redis 和 MongoDB 配置并确保服务可用，初始化成功后监听 `:9090`。编译后可使用同样的环境变量启动 `.\app.exe`。
+以上选择 `configs/app_prod.yaml`。先填写该文件中的 MySQL、PostgreSQL、Redis、MongoDB 和 Kafka 配置并确保服务可用，初始化成功后监听 `:9090`。编译后可使用同样的环境变量启动 `.\app.exe`。
 
 配置路径以进程启动时的工作目录为基准，部署时将 `configs/` 放在该目录。`APP_NAME`、`ENV` 在 `pkg/env` 包初始化时读取并保存在私有变量中，通过 `AppName()`、`Env()` 供应用配置与默认日志共用；运行时修改环境变量不会改变已读取的值，由开发与部署人员设置，直接用于拼接文件名，不额外校验名称格式。不再提供 `-config` 参数。
 
@@ -53,7 +63,7 @@ mysql:
 
 先准备本地 MySQL、`goempty` 数据库和账号，将 `CHANGE_ME` 替换为本地密码。程序不安装 MySQL，也不创建数据库或表。本地 YAML 可保存本地凭据，不保存线上配置；不读取 `GOEMPTY_MYSQL_DSN`。`loc=Local` 使用应用进程的本地时区，`cmd/app` 入口统一设置为 `Asia/Shanghai`；此项只影响驱动的时间处理，不修改 MySQL 服务端或会话时区。
 
-`app_test.yaml` 和 `app_prod.yaml` 仅预填异步任务池配置，数据库连接保持空模板，运行这些环境前需自行填写相应 `mysql`、`postgres`、`redis` 和 `mongodb` 配置；缺少配置会在初始化阶段启动失败。不提供线上连接信息。
+模板中的数据库连接值是本地示例。部署到测试或生产环境前，在对应副本中填写该环境的 `mysql`、`postgres`、`redis` 和 `mongodb` 配置。
 
 DSN 必须包含数据库名、`parseTime=true`，并设置正值 `timeout`、`readTimeout`、`writeTimeout`。初始化复用 `pkg/db.New`，context 在初始化前检查并用于启动 Ping；连接与 Ping 的网络操作仍由 DSN 超时约束，不额外设置初始化总超时。连接池要求最大连接数大于零、空闲连接数在零至最大连接数之间、连接有效期非负。
 
@@ -61,7 +71,7 @@ DSN 必须包含数据库名、`parseTime=true`，并设置正值 `timeout`、`r
 
 ## PostgreSQL
 
-`app_dev.yaml` 提供本地示例：
+模板提供以下本地示例：
 
 ```yaml
 postgres:
@@ -102,7 +112,7 @@ redis:
 
 ## MongoDB
 
-开发环境默认连接本机 MongoDB；三个环境均将其作为启动必需依赖。`app_dev.yaml` 示例：
+模板使用本机 MongoDB 地址，启动时需要能连接到环境副本指定的 MongoDB。模板示例：
 
 ```yaml
 mongodb:
