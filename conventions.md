@@ -2,7 +2,7 @@
 
 本文记录项目已确定的技术选型。已有方案文档中涉及以下组件的建议，以本文为准。
 
-按任务选择章节：[组件选型](#组件选型)、[版本约定](#版本约定)、[校验与调用契约](#校验与调用契约)、[错误处理约定](#错误处理约定)、[公共分页](#公共分页)、[外部 HTTP 调用](#外部-http-调用)、[配置](#配置)、[生命周期](#生命周期)、[MongoDB 原子性](#mongodb-原子性)、[数据库变更](#数据库变更)、[缓存使用规范](#缓存使用规范)、[定时任务](#定时任务)、[事务](#事务)、[进程内异步任务与事件](#进程内异步任务与事件)。组件 README 链接用于需要具体细节时查阅。
+按任务选择章节：[组件选型](#组件选型)、[版本约定](#版本约定)、[校验与调用契约](#校验与调用契约)、[错误处理约定](#错误处理约定)、[公共分页](#公共分页)、[外部 HTTP 调用](#外部-http-调用)、[Kafka 消费](#kafka-消费)、[配置](#配置)、[生命周期](#生命周期)、[MongoDB 原子性](#mongodb-原子性)、[数据库变更](#数据库变更)、[缓存使用规范](#缓存使用规范)、[定时任务](#定时任务)、[事务](#事务)、[进程内异步任务与事件](#进程内异步任务与事件)。
 
 ## 组件选型
 
@@ -14,14 +14,14 @@
 | 关系型数据库 | PostgreSQL | 通过 GORM PostgreSQL 驱动访问，基础封装位于 `pkg/postgres`；启动时以调用方 Context 校验连接，失败即退出 |
 | Redis 客户端 | go-redis | Redis 连接与数据操作 |
 | 进程内异步任务 | Ants v2 | `pkg/async` 封装任务池，`pkg/event` 提供一对多事件分发；由 App 管理启停 |
-| MongoDB 客户端 | MongoDB 官方 Go Driver v2 | `pkg/mongodb` 提供连接封装，由 App 管理共享客户端，见[使用说明](pkg/mongodb/README.md) |
-| 配置管理 | Viper | `config` 包加载 YAML 并监听文件变化；`APP_NAME`、`ENV` 选择文件，入口独立读取 `PORT`，连接参数不提供环境变量覆盖，见 [配置说明](config/README.md) |
+| MongoDB 客户端 | MongoDB 官方 Go Driver v2 | `pkg/mongodb` 提供连接封装，由 App 管理共享客户端 |
+| 配置管理 | Viper | `config` 包加载 YAML 并监听文件变化，见[配置](#配置) |
 | 类型转换 | [cast](https://github.com/spf13/cast) | 类型转换默认使用 `github.com/spf13/cast`；仅当原生写法更清晰（如简单数值转换 `int64(count)`、字节切片转字符串 `string(body)`），或 `cast` 无法满足转换语义及错误处理要求时，才使用 Go 原生转换或标准库 |
 | 集合操作 | [lo](https://github.com/samber/lo) | 集合操作默认使用 `github.com/samber/lo`（如映射、过滤、去重）；仅当原生循环能更清晰地表达控制流、避免复杂嵌套，或 `lo` 无法满足操作语义及明确的性能要求时，才使用原生实现 |
-| 日志 | Zap + Lumberjack | `pkg/log` 首次日志时创建默认实例，输出 JSON 到 stdout 与日志文件并按大小轮转；独立实例的完整配置由调用方传入，见 [使用说明](pkg/log/README.md) |
+| 日志 | Zap + Lumberjack | `pkg/log` 首次日志时创建默认实例，输出 JSON 到 stdout 与日志文件并按大小轮转；独立实例的完整配置由调用方传入，多实例使用不同的日志文件路径 |
 | 错误处理 | 自定义错误 | 承载业务错误码、错误消息等信息，供接口层统一解析 |
 | 依赖注入 | Wire | 编译期依赖注入与依赖组装 |
-| API 文档生成 | Swaggo v1.16.6 | 从 Go 注释离线生成可导入的 Swagger 2.0 JSON/YAML，见 [生成说明](docs/swagger/README.md) |
+| API 文档生成 | Swaggo v1.16.6 | 从 Go 注释离线生成可导入的 Swagger 2.0 JSON/YAML，见[构建与测试](README.md#构建与测试) |
 
 ## 校验与调用契约
 
@@ -31,12 +31,12 @@
 
 ## 错误处理约定
 
-- `entity.Error` 包含整数 `Code` 和可公开的 `Message`，公共错误编号为 `100001`～`100008`，已有编号保持稳定。
+- `entity.Error` 包含整数 `Code` 和可公开的 `Message`，公共错误编号为 `100001`～`100008`，已有编号保持稳定。客户端按 code 判断业务结果。 [公共错误定义](internal/entity/error.go)
 - Controller 通过 `response.RespondError` 使用 `errors.As` 提取业务错误，直接返回其 Code 和公开 Message，无需登记 code；支持 `%w` 包装。
-- 请求绑定与格式校验沿用 Gin 的 `ShouldBind*` 方法和 `binding` 标签；失败时调用 `response.RespondError(c, entity.ErrInvalidArgument)`，统一返回 HTTP 400、code `100001`、`请求参数不合法`，不直接返回原始绑定错误或请求值。见 [HTTP 公共响应](internal/controller/response/README.md)。
+- 请求绑定与格式校验沿用 Gin 的 `ShouldBind*` 方法和 `binding` 标签。失败时调用 `response.RespondError(c, entity.ErrInvalidArgument)` 后立即返回，统一响应 HTTP 400、code `100001`、`请求参数不合法`。
 - `entity.NewBusinessError(message)` 用于可公开的动态校验消息，返回 HTTP 400、code `-1`；与未知错误共享 code 和 HTTP 状态，需要稳定区分时使用独立业务 code。禁止传入内部错误原文。
 - 普通 error（包括类型化 nil 业务错误）统一返回 HTTP 400、`code: -1`、`message: "未知错误"`，原始错误记录日志。
-- 普通 JSON 响应使用 `code/message/data` 外壳，成功固定 HTTP 200、code 为 0，失败固定 HTTP 400；公共错误码和例外见 [HTTP 公共响应](internal/controller/response/README.md)。
+- 普通 JSON 响应使用 `code/message/data` 外壳，成功固定 HTTP 200、code 为 0，失败固定 HTTP 400。204、文件和流式响应使用各自的响应方式。请求 ID 通过 `X-Request-ID` 响应头返回。
 
 ## 版本约定
 
@@ -55,7 +55,12 @@
 
 传递已有 Context，设置超时，检查 HTTP 与业务状态，限制并解析响应，可靠关闭响应体，不泄露凭据或上游原始响应。仅按幂等性和实际协议设计重试。
 
-模板默认不发起外部请求。使用 `github.com/go-resty/resty/v2` 的最小示例见 [Hello 客户端](internal/repo/webapi/hello/README.md)：配置类型放在客户端同包 `config.go`，YAML 按业务名设置顶层配置节，提供 `baseurl`、`timeout` 等字段；接口 path 在代码中定义，接口参数和响应类型放在同包 `model.go` 中。
+模板默认不发起外部请求。外部客户端使用 `github.com/go-resty/resty/v2`，配置类型放在客户端同包 `config.go`，YAML 按业务名设置顶层配置节，提供 `baseurl`、`timeout` 等字段。接口路径在代码中定义，参数和响应类型放在同包 `model.go`。 [Hello 客户端示例](internal/repo/webapi/hello/client.go)
+
+## Kafka 消费
+
+- 消费处理器须响应 Context 取消，涉及副作用的处理须支持幂等。处理成功的消息随批次提交偏移量。
+- 业务处理返回错误或发生 panic 时，消费者按退避策略原地重试，期间会阻塞该消费者的后续消息。达到 `MaxAttempts` 后记录并跳过，随批次提交偏移量。消息信封解析失败、路由未注册或 payload 解码失败时直接记录并跳过。停机中断处理的消息不提交偏移量。
 
 ## 配置
 
@@ -100,7 +105,7 @@
 
 - 同一进程内，同名任务仍在运行时跳过本次触发。多个实例通过 Redis 锁协调同名任务。锁已被持有时直接跳过，抢锁失败时记录错误并跳过。跳过的触发不排队、不补跑。
 - 任务应向下传递 `Run(ctx)` 收到的上下文，并响应取消。执行超时从取得锁后开始计算，`Timeout()` 为零时沿用父上下文的截止时间。执行错误和 panic 由调度器记录，后续执行由下一次正常触发决定。
-- Redis 锁在租约到期时释放。任务须在租约到期前停止访问受保护资源，否则可能与其他实例重叠执行。业务按需处理重复执行。 [调度器用法](pkg/scheduler/README.md)
+- Redis 锁的租约取基础 `LockTTL` 和任务超时的较大值。锁到期才释放，任务须在到期前停止访问受保护资源，否则可能与其他实例重叠执行。业务按需处理重复执行。
 
 ## 事务
 
@@ -114,5 +119,3 @@
 - **执行上下文**。Worker 开始运行时按池配置计时，保留提交 Context 的值，执行受池的超时和应用取消控制。避免把 Gin Context、响应对象或可变请求数据交给后台任务。池内任务及事件处理器不得同步向同一任务池再次提交，以免 Worker 全部阻塞。
 - **分发顺序**。一次发布占用一个 Worker，同一事件的多个处理器按订阅顺序运行，共用一次任务超时。单个处理器出错或 panic 后继续分发，后续处理器可能收到已取消的 Context。不同发布可以并行。发布者和处理器都应保持事件数据及其引用不变，直到本次分发结束。
 - **可靠性**。事件只在当前进程中分发。业务写入与发布分别提交，应用退出、提交失败或进程中断都可能导致事件未完成。组件无持久化和自动重试，需要可靠投递的业务自行明确失败与恢复策略。
-
-参见[任务池](pkg/async/README.md)和[事件总线](pkg/event/README.md)。

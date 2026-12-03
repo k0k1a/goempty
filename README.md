@@ -25,9 +25,9 @@ make build
 
 HTTP 路由统一使用 `/goempty/v1` 前缀。`GET /goempty/v1/hello` 返回包含固定问候语的 JSON。`GET /goempty/v1/healthz` 和 `GET /goempty/v1/readyz` 返回 200 空响应，当前只反映 HTTP 服务可响应。部署探针应使用带前缀的地址。
 
-保留定时任务时，每分钟整点，取得 Redis 任务锁的实例会尝试发布问候事件。订阅者完成处理后可在服务日志中看到 `Hello task greeting`。HTTP 和定时事件示例共用同一份固定问候语。另有一个独立的外部 HTTP 客户端示例，可按需使用。
+保留定时任务时，每分钟整点，取得 Redis 任务锁的实例会尝试发布问候事件。订阅者完成处理后可在服务日志中看到 `Hello task greeting`。HTTP 和定时事件示例共用同一份固定问候语。另有一个独立的[外部 HTTP 客户端示例](internal/repo/webapi/hello/client.go)，可按需使用。
 
-配置文件支持监听重载，但已有 MySQL、PostgreSQL、Redis、MongoDB 连接池不会重建；连接参数以及入口设置的 HTTP、关闭参数变更需重启。完整边界见 [配置说明](config/README.md)。
+配置文件支持监听重载，但已有 MySQL、PostgreSQL、Redis、MongoDB 连接池不会重建；连接参数以及入口设置的 HTTP、关闭参数变更需重启。完整边界见[配置约定](conventions.md#配置)。
 
 ## Docker Compose 部署
 
@@ -44,7 +44,7 @@ cp -n configs/app_tpl.yaml configs/app_prod.yaml
 cp -n configs/app_tpl.yaml configs/app_test.yaml
 ```
 
-Git 忽略环境副本。准备容器可访问的 MySQL、PostgreSQL、Redis、MongoDB 和 Kafka，按 [配置说明](config/README.md) 填写当前环境的连接信息。Kafka 发布需要相应 topic，broker 通告的地址也须能从容器内访问。配置中的 `127.0.0.1` 指容器本身。生产凭据仅保留在部署宿主机。
+Git 忽略环境副本。准备容器可访问的 MySQL、PostgreSQL、Redis、MongoDB 和 Kafka，按[应用配置模板](configs/app_tpl.yaml)填写当前环境的连接信息。Kafka 发布需要相应 topic，broker 通告的地址也须能从容器内访问。配置中的 `127.0.0.1` 指容器本身。生产凭据仅保留在部署宿主机。
 
 Compose 将 `./configs` 只读挂载到 `/app/configs`。容器以 UID/GID `65532:65532` 运行，需要能读取配置目录及文件，并能写入 `logs/` 和其中已有的应用日志。
 
@@ -126,14 +126,6 @@ MySQL / PostgreSQL / Redis / MongoDB 真实服务测试在缺少对应变量时�
 | [Claude Code 入口](CLAUDE.md) | 导入 AGENTS.md，无独立规则 |
 | [项目架构](architecture.md) | 分层、对象复用、Repo 事务职责 |
 | [技术栈与公共规范](conventions.md) | 组件选型、错误、分页、缓存规则 |
-| [应用组装](internal/app/README.md) | Wire、路由、生命周期和任务接入 |
-| [HTTP 公共响应](internal/controller/response/README.md) | 公共响应与业务错误码 |
-| [HTTP Server](pkg/httpserver/README.md)、[日志](pkg/log/README.md)、[调度器](pkg/scheduler/README.md) | 组件使用和边界 |
-| [MongoDB](pkg/mongodb/README.md) | 客户端封装、配置和连接测试 |
-| [异步任务池](pkg/async/README.md)、[事件分发](pkg/event/README.md) | Ants 并发控制、一对多处理及关闭语义 |
-| [游标分页](pkg/cursor/README.md) | 签名游标编解码、scope 与用户绑定 |
-| [外部 HTTP 示例](internal/repo/webapi/hello/README.md) | Resty 客户端、BaseURL 配置、接口模型、超时和取消 |
-| [Swagger](docs/swagger/README.md) | 注释与离线文档生成 |
 
 修改 Wire 声明后，在根目录运行以下命令并检查生成差异；普通构建无需生成：
 
@@ -141,4 +133,4 @@ MySQL / PostgreSQL / Redis / MongoDB 真实服务测试在缺少对应变量时�
 make wire
 ```
 
-接口和注释变化后运行 `go run ./scripts/generate-api-docs`。
+接口和注释变化后运行 `make docs`（等同于 `go run ./scripts/generate-api-docs`），更新 `docs/swagger/` 下的 JSON 和 YAML。Swagger 的 `@BasePath` 固定为 `/`，`@Router` 写与实际路由一致的完整路径和方法。

@@ -13,6 +13,7 @@
 | 输入、结果、数据库对象及跨层复用 | [对象与复用](architecture.md#对象与复用) |
 | 校验职责与调用契约 | [校验与调用契约](conventions.md#校验与调用契约) |
 | HTTP 或 MQ 入口 | [HTTP 与 MQ](architecture.md#http-与-mq) |
+| Kafka 消费与重试 | [Kafka 消费](conventions.md#kafka-消费) |
 | 进程内事件或直接提交异步任务 | [入口与装配](architecture.md#进程内异步任务与事件)、[提交与执行约定](conventions.md#进程内异步任务与事件) |
 | 原子操作、事务或并发更新 | [事务职责](architecture.md#事务职责) |
 | 技术选型、依赖或版本 | [组件选型](conventions.md#组件选型)、[版本约定](conventions.md#版本约定) |
@@ -35,7 +36,6 @@
 - `architecture.md` — 目录、分层依赖与事务边界。
 - `conventions.md` — 组件选型与通用约定。
 - 根 `README.md` — 面向开发者的项目概览、启动与验证命令。
-- 组件 README — 组件使用方式、行为边界与必要约束，避免重复代码和根文档。
 
 长期文档只记录职责范围内的规则和必要说明，不记录单次需求的方案、计划或实施过程。
 
