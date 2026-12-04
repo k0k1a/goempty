@@ -27,7 +27,7 @@ Event Controller ─┼──→ service → 依赖接口 → repo 实现 → �
 定时任务 Job ─────┘
 ```
 
-仓储、缓存及外部能力接口定义在对应 repo 文件中，与实现放在同一包，由 `app` 将具体实现注入 service。service 可以导入 repo 包，但字段和构造函数使用接口，不使用具体实现类型。repo 不导入 service，项目业务数据使用 entity 或 `repo/db/model` 中的纯数据类型，三方接口对象使用对应客户端包类型；model 不依赖 service 或 repo 实现。
+仓储、缓存、外部 HTTP 和 MQ 消息发布接口与实现在对应 repo 包中，由 `app` 将具体实现注入 service。进程内事件发布接口见[进程内异步任务与事件](#进程内异步任务与事件)。service 可以导入 repo 包，但字段和构造函数使用接口，不使用具体实现类型。repo 不导入 service，项目业务数据使用 entity 或 `repo/db/model` 中的纯数据类型，三方接口对象使用对应客户端包类型；model 不依赖 service 或 repo 实现。
 
 service 放在同一个 Go 包内，通过业务文件和不同 Service 类型区分。避免对象之间双向调用；跨业务流程由职责明确的编排对象协调。业务边界稳定、规模增长后可拆分子包，并保持单向依赖。
 
@@ -92,7 +92,7 @@ service 放在同一个 Go 包内，通过业务文件和不同 Service 类型�
 ### 消息消费与发布
 
 - 消费入口放在 `internal/consumer`。Consumer 实现 handler 接口，校验消息字段并调用 Service。消息解码、ACK 和重试由对应的基础封装处理。
-- 消息发布实现放 `internal/repo/publisher`；service 通过接口使用发布能力。
+- 业务消息发布接口与实现放在 `internal/repo/publisher`，由 Wire 绑定具体实现并注入 service。Kafka 发布实现依赖 `pkg/kafka` 提供的基础生产者接口 `kafka.Producer`。
 - `internal/app/messaging.go` 按 topic 和 event type 注册处理器并创建消费者，由 App 统一管理启停。
 - 通用连接与发布消费基础封装按实际中间件命名，如 `pkg/rabbitmq` 或 `pkg/kafka`，不包含订单等业务知识。目录树中的 rabbitmq 为命名示例，不指定中间件选型。
 - 消息对象统一放 `internal/entity/<业务>_message.go`。消息由独立发布者、消费者维护，或有独立版本及兼容性要求时，单独定义消息类型；其余场景按字段和语义判断是否复用已有对象。

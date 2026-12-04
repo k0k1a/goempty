@@ -32,7 +32,7 @@ func initialize(ctx context.Context, cfg config.Config) (*App, func(), error) {
 		publisher.NewHelloPublisher,
 		wire.Bind(new(db.HelloRepository), new(*db.HelloRepo)),
 		wire.Bind(new(service.HelloEventPublisher), new(*event.Bus)),
-		wire.Bind(new(service.HelloMessagePublisher), new(*publisher.HelloPublisher)),
+		wire.Bind(new(publisher.HelloMessagePublisher), new(*publisher.HelloPublisher)),
 		service.NewHelloService,
 		wire.Struct(new(httpDependencies), "*"),
 		newHTTPServer,

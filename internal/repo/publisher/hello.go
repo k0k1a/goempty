@@ -8,6 +8,11 @@ import (
 	"goempty/pkg/kafka"
 )
 
+// HelloMessagePublisher publishes hello messages to Kafka.
+type HelloMessagePublisher interface {
+	PublishGreeting(ctx context.Context, message entity.HelloGreetingMessage) error
+}
+
 // HelloPublisher publishes hello messages to Kafka.
 type HelloPublisher struct {
 	producer kafka.Producer
