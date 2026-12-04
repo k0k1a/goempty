@@ -22,27 +22,21 @@ import (
 // @description goempty HTTP API. Ordinary JSON responses use code/message/data; code 0 means success. Request IDs are returned in the X-Request-ID header. Health endpoints return an empty body.
 // @BasePath /
 func main() {
+	if err := initTimezone(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	log.Init()
+
 	ctx := context.Background()
-	exitCode := 0
 	if err := run(); err != nil {
 		log.Error(ctx, "Application exited with an error", zap.Error(err))
-		exitCode = 1
-	} else {
-		log.Info(ctx, "Application stopped")
+		os.Exit(1)
 	}
-	if err := log.Shutdown(); err != nil {
-		fmt.Fprintf(os.Stderr, "Close logger: %v\n", err)
-		exitCode = 1
-	}
-	if exitCode != 0 {
-		os.Exit(exitCode)
-	}
+	log.Info(ctx, "Application stopped")
 }
 
 func run() (runErr error) {
-	if err := initTimezone(); err != nil {
-		return err
-	}
 	port, ok := os.LookupEnv("PORT")
 	if !ok {
 		port = "8080"

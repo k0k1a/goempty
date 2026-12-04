@@ -119,7 +119,7 @@ func TestDefaultLoggerWithoutInitialization(t *testing.T) {
 
 func TestDefaultLoggerLazyInitialization(t *testing.T) {
 	dir := t.TempDir()
-	output, err := runDefaultLoggerProcess(t, dir, "shutdown")
+	output, err := runDefaultLoggerProcess(t, dir, "unused")
 	if err != nil {
 		t.Fatalf("default logger process: %v\n%s", err, output)
 	}
@@ -133,9 +133,9 @@ func TestDefaultLoggerLazyInitialization(t *testing.T) {
 	}
 }
 
-func TestDefaultLoggerShutdownStopsWriting(t *testing.T) {
+func TestDefaultLoggerExplicitInitialization(t *testing.T) {
 	dir := t.TempDir()
-	output, err := runDefaultLoggerProcess(t, dir, "write-after-shutdown")
+	output, err := runDefaultLoggerProcess(t, dir, "explicit")
 	if err != nil {
 		t.Fatalf("default logger process: %v\n%s", err, output)
 	}
@@ -144,25 +144,25 @@ func TestDefaultLoggerShutdownStopsWriting(t *testing.T) {
 		t.Fatal(err)
 	}
 	lines := strings.Split(strings.TrimSpace(string(data)), "\n")
-	if len(lines) != 1 || !strings.Contains(lines[0], `"msg":"before shutdown"`) {
-		t.Fatalf("log file changed after shutdown: %s", data)
+	if len(lines) != 2 {
+		t.Fatalf("want two shared file entries: %s", data)
 	}
-	if got := countJSONLines(output); got != 1 {
-		t.Fatalf("got %d stdout entries after shutdown, want 1: %s", got, output)
+	for _, line := range lines {
+		var entry globalEntry
+		if err := json.Unmarshal([]byte(line), &entry); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(output, line) || entry.RequestID == nil || *entry.RequestID != "shared" ||
+			!strings.HasSuffix(entry.Caller, fmt.Sprintf("global_test.go:%d", entry.ExpectedLine)) {
+			t.Fatalf("unexpected shared entry: %+v", entry)
+		}
 	}
 }
 
-func TestDefaultLoggerZapAccessor(t *testing.T) {
-	entries := defaultLogEntries(t, "zap")
-	if len(entries) != 1 {
-		t.Fatalf("got %d entries, want one direct entry", len(entries))
-	}
-	entry := entries[0]
-	if entry.Level != "info" || entry.Message != "direct call" {
-		t.Fatalf("unexpected entry: %+v", entry)
-	}
-	if !strings.HasSuffix(entry.Caller, fmt.Sprintf("global_test.go:%d", entry.ExpectedLine)) {
-		t.Fatalf("zap caller = %s, expected line %d", entry.Caller, entry.ExpectedLine)
+func TestDefaultLoggerExplicitInitializationFailure(t *testing.T) {
+	output, err := runDefaultLoggerProcess(t, t.TempDir(), "invalid-explicit")
+	if err == nil || !strings.Contains(output, "panic: log: invalid level") || countJSONLines(output) != 0 {
+		t.Fatalf("expected initialization panic: %v\n%s", err, output)
 	}
 }
 
@@ -213,25 +213,24 @@ func TestDefaultLoggerProcess(t *testing.T) {
 			})
 		}
 		group.Wait()
-	case "shutdown":
-		// Never logs; Shutdown must not create outputs.
-		if err := applog.Shutdown(); err != nil {
-			t.Fatal(err)
+	case "unused":
+		return
+	case "explicit":
+		applog.Init()
+		logger := applog.Default()
+		t.Setenv("LEVEL", "invalid")
+		applog.Init()
+		if applog.Default() != logger {
+			t.Fatal("Default returned a different logger after repeated initialization")
 		}
-	case "write-after-shutdown":
-		applog.Info(context.Background(), "before shutdown")
-		if err := applog.Shutdown(); err != nil {
-			t.Fatal(err)
+		ctx := context.WithValue(context.Background(), "request_id", "shared")
+		for _, write := range []func(context.Context, string, ...zap.Field){applog.Info, logger.Info} {
+			_, _, line, _ := runtime.Caller(0)
+			write(ctx, "shared logger", zap.Int("expected_line", line+1))
 		}
-		applog.Info(context.Background(), "after shutdown")
-		applog.Error(context.Background(), "after shutdown")
-	case "zap":
-		_, _, line, _ := runtime.Caller(0)
-		applog.Zap().Info("direct call", zap.Int("expected_line", line+1))
-		if err := applog.Shutdown(); err != nil {
-			t.Fatal(err)
-		}
-		applog.Zap().Info("after shutdown")
+	case "invalid-explicit":
+		t.Setenv("LEVEL", "invalid")
+		applog.Init()
 	case "request-id":
 		parent := context.Background()
 		ctx := context.WithValue(parent, "request_id", "request-1")
@@ -257,12 +256,6 @@ func TestDefaultLoggerProcess(t *testing.T) {
 		applog.Info(context.WithValue(ctx, "trace_id", 123), "non-string trace ID")
 	default:
 		t.Skip("subprocess helper")
-	}
-	if err := applog.Shutdown(); err != nil {
-		t.Fatal(err)
-	}
-	if err := applog.Shutdown(); err != nil {
-		t.Fatal(err)
 	}
 }
 

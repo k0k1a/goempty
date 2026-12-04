@@ -14,7 +14,6 @@ import (
 // MaxAge and MaxBackups of zero disable their respective retention limits.
 type Config struct {
 	Level            string   `mapstructure:"level"`
-	Encoding         string   `mapstructure:"encoding"`
 	OutputPaths      []string `mapstructure:"output_paths"`
 	ErrorOutputPaths []string `mapstructure:"error_output_paths"`
 	MaxSize          int      `mapstructure:"max_size"` // Megabytes per file.
@@ -33,9 +32,6 @@ func (c Config) Validate() error {
 	}
 	if _, err := zapcore.ParseLevel(c.Level); err != nil {
 		return fmt.Errorf("log: invalid level: %w", err)
-	}
-	if c.Encoding != "json" && c.Encoding != "console" {
-		return errors.New("log: encoding must be json or console")
 	}
 	for _, paths := range [][]string{c.OutputPaths, c.ErrorOutputPaths} {
 		if len(paths) == 0 {

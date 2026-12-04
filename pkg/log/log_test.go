@@ -50,38 +50,38 @@ func TestJSONOutput(t *testing.T) {
 	}
 }
 
-func TestConsoleOutputAndAppend(t *testing.T) {
+func TestJSONOutputAppends(t *testing.T) {
 	path := filepath.ToSlash(filepath.Join(t.TempDir(), "app.log"))
-	if err := os.WriteFile(path, []byte("existing\n"), 0600); err != nil {
+	const existing = `{"msg":"existing"}` + "\n"
+	if err := os.WriteFile(path, []byte(existing), 0600); err != nil {
 		t.Fatal(err)
 	}
-	cfg := testConfig(path)
-	cfg.Level, cfg.Encoding = "debug", "console"
-	writeLogs(t, cfg)
+	writeLogs(t, testConfig(path))
 	data, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(string(data), "existing\n") || !strings.Contains(string(data), "visible") || !strings.Contains(string(data), `"key": "value"`) || json.Valid(data) {
-		t.Fatalf("unexpected console output: %s", data)
+	added, ok := strings.CutPrefix(string(data), existing)
+	if !ok {
+		t.Fatalf("existing entry was overwritten: %s", data)
+	}
+	lines := strings.Split(strings.TrimSpace(added), "\n")
+	if len(lines) != 2 || !json.Valid([]byte(lines[0])) || !json.Valid([]byte(lines[1])) {
+		t.Fatalf("want two appended JSON entries, got %s", added)
 	}
 }
 
 func writeLogs(t *testing.T, cfg applog.Config) {
 	t.Helper()
-	logger, err := applog.New(cfg)
+	logger, cleanup, err := applog.New(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Encoding == "console" {
-		logger.Debug("visible", zap.String("key", "value"))
-	} else {
-		logger.Debug("hidden")
-		child := logger.Named("app").With(zap.String("request_id", "request-1"))
-		child.Info("started")
-		child.Error("failed", zap.Int("code", 42))
-	}
-	if err := applog.Close(logger); err != nil {
+	logger.Debug("hidden")
+	child := logger.Named("app").With(zap.String("request_id", "request-1"))
+	child.Info("started")
+	child.Error("failed", zap.Int("code", 42))
+	if err := cleanup(); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -89,22 +89,20 @@ func writeLogs(t *testing.T, cfg applog.Config) {
 func TestConfig(t *testing.T) {
 	cfg := testConfig("stdout")
 	cfg.Level, cfg.MaxAge, cfg.Compress = "error", 0, false
-	logger, err := applog.New(cfg)
+	logger, cleanup, err := applog.New(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if logger.Level() != zapcore.ErrorLevel {
 		t.Fatalf("configured level = %v", logger.Level())
 	}
-	if err := applog.Close(logger); err != nil {
+	if err := cleanup(); err != nil {
 		t.Fatal(err)
 	}
 	for name, invalidate := range map[string]func(*applog.Config){
 		"empty config":         func(c *applog.Config) { *c = applog.Config{} },
 		"missing level":        func(c *applog.Config) { c.Level = "" },
 		"invalid level":        func(c *applog.Config) { c.Level = "invalid" },
-		"missing encoding":     func(c *applog.Config) { c.Encoding = "" },
-		"invalid encoding":     func(c *applog.Config) { c.Encoding = "xml" },
 		"missing output":       func(c *applog.Config) { c.OutputPaths = nil },
 		"missing error output": func(c *applog.Config) { c.ErrorOutputPaths = nil },
 		"blank output":         func(c *applog.Config) { c.OutputPaths = []string{""} },
@@ -120,8 +118,8 @@ func TestConfig(t *testing.T) {
 			if cfg.Validate() == nil {
 				t.Fatalf("Validate(%+v) succeeded", cfg)
 			}
-			if logger, err := applog.New(cfg); err == nil || logger != nil {
-				t.Fatalf("New(%+v) = %v, %v", cfg, logger, err)
+			if logger, cleanup, err := applog.New(cfg); err == nil || logger != nil || cleanup != nil {
+				t.Fatalf("New(%+v): logger=%v, has cleanup=%t, error=%v", cfg, logger, cleanup != nil, err)
 			}
 		})
 	}
@@ -140,8 +138,8 @@ func TestUnavailableOutput(t *testing.T) {
 		} else {
 			cfg.OutputPaths = []string{path}
 		}
-		if logger, err := applog.New(cfg); err == nil || logger != nil {
-			t.Fatalf("New(%+v) = %v, %v", cfg, logger, err)
+		if logger, cleanup, err := applog.New(cfg); err == nil || logger != nil || cleanup != nil {
+			t.Fatalf("New(%+v): logger=%v, has cleanup=%t, error=%v", cfg, logger, cleanup != nil, err)
 		}
 	}
 }
@@ -165,7 +163,7 @@ func TestMultipleFileOutputs(t *testing.T) {
 
 func testConfig(paths ...string) applog.Config {
 	return applog.Config{
-		Level: "info", Encoding: "json", OutputPaths: paths,
+		Level: "info", OutputPaths: paths,
 		ErrorOutputPaths: []string{"stderr"}, MaxSize: 100,
 		MaxAge: 90, MaxBackups: 0, Compress: true,
 	}

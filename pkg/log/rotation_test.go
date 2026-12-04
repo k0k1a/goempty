@@ -23,12 +23,12 @@ func TestSizeRotationCompressionAndRetention(t *testing.T) {
 	}
 	cfg := testConfig(path)
 	cfg.MaxSize = 1
-	logger, err := applog.New(cfg)
+	logger, cleanup, err := applog.New(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		if err := applog.Close(logger); err != nil {
+		if err := cleanup(); err != nil {
 			t.Error(err)
 		}
 	})
@@ -36,7 +36,7 @@ func TestSizeRotationCompressionAndRetention(t *testing.T) {
 	payload := zap.String("payload", strings.Repeat("x", 600*1024))
 	logger.Info("before rotation", payload)
 	logger.Info("after rotation", payload)
-	if err := applog.Close(logger); err != nil {
+	if err := cleanup(); err != nil {
 		t.Fatal(err)
 	}
 	data, err := os.ReadFile(path)
@@ -97,24 +97,21 @@ func TestCloseSharedFileOutputs(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "app.log")
 	cfg := testConfig(path)
 	cfg.ErrorOutputPaths = []string{path}
-	logger, err := applog.New(cfg)
+	logger, cleanup, err := applog.New(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
 	child := logger.With(zap.String("request_id", "test")).Named("app")
 	child.Info("written")
-	if err := applog.Close(child); err != nil {
+	if err := cleanup(); err != nil {
 		t.Fatal(err)
 	}
-	if err := applog.Close(logger); err != nil {
+	if err := cleanup(); err != nil {
 		t.Fatal(err)
 	}
 	// On Windows this fails if either output still has the file open.
 	if err := os.Remove(path); err != nil {
 		t.Fatal(err)
-	}
-	if applog.Close(nil) == nil || applog.Close(zap.NewNop()) == nil {
-		t.Fatal("Close must reject nil and unmanaged loggers")
 	}
 }
 
@@ -127,9 +124,9 @@ func TestFailedInitializationClosesFiles(t *testing.T) {
 	}
 	cfg := testConfig(path)
 	cfg.ErrorOutputPaths = []string{filepath.Join(blocker, "error.log")}
-	logger, err := applog.New(cfg)
-	if err == nil || logger != nil {
-		t.Fatalf("New = %v, %v; want failure", logger, err)
+	logger, cleanup, err := applog.New(cfg)
+	if err == nil || logger != nil || cleanup != nil {
+		t.Fatalf("New: logger=%v, has cleanup=%t, error=%v; want failure", logger, cleanup != nil, err)
 	}
 	if err := os.Remove(path); err != nil {
 		t.Fatalf("partially initialized output remains open: %v", err)
@@ -145,14 +142,14 @@ func TestRotationWithoutCompressionOrAgeLimit(t *testing.T) {
 	}
 	cfg := testConfig(path)
 	cfg.MaxSize, cfg.MaxAge, cfg.MaxBackups, cfg.Compress = 1, 0, 0, false
-	logger, err := applog.New(cfg)
+	logger, cleanup, err := applog.New(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
 	payload := zap.String("payload", strings.Repeat("x", 600*1024))
 	logger.Info("before rotation", payload)
 	logger.Info("after rotation", payload)
-	if err := applog.Close(logger); err != nil {
+	if err := cleanup(); err != nil {
 		t.Fatal(err)
 	}
 	backups, err := filepath.Glob(filepath.Join(dir, "app-*.log"))

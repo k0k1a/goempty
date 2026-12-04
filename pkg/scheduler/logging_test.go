@@ -135,7 +135,4 @@ func TestTaskLoggingProcess(t *testing.T) {
 	default:
 		t.Fatalf("unknown mode %q", mode)
 	}
-	if err := log.Shutdown(); err != nil {
-		t.Fatal(err)
-	}
 }
