@@ -10,15 +10,6 @@ import (
 	"go.uber.org/zap"
 )
 
-// Logger is the structured logging interface that components can depend on.
-// Implementations must support concurrent logging calls.
-type Logger interface {
-	Debug(msg string, fields ...zap.Field)
-	Info(msg string, fields ...zap.Field)
-	Warn(msg string, fields ...zap.Field)
-	Error(msg string, fields ...zap.Field)
-}
-
 var defaultLogger = sync.OnceValue(newDefaultLogger)
 
 // Default returns the shared logger, initializing it on first use.
