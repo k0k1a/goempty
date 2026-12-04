@@ -25,10 +25,8 @@ func TestInitTimezone(t *testing.T) {
 	previous := time.Local
 	t.Cleanup(func() { time.Local = previous })
 	time.Local = time.UTC
-	if err := initTimezone(); err != nil {
-		t.Fatal(err)
-	}
-	if time.Now().Location() != time.Local || time.Local.String() != "Asia/Shanghai" {
+	initTimezone()
+	if time.Now().Location() != time.Local || time.Local.String() != "UTC+8" {
 		t.Fatalf("application timezone = %s", time.Local)
 	}
 	local := time.Date(2026, time.January, 1, 0, 0, 0, 0, time.Local)

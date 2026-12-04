@@ -10,9 +10,6 @@ import (
 )
 
 func TestConfigurationAndRegistration(t *testing.T) {
-	if _, err := New(Config{Timezone: "Missing/Zone", Locker: testLocker{}, LockTTL: 15 * time.Second}); err == nil {
-		t.Fatal("invalid timezone accepted")
-	}
 	if _, err := New(Config{LockTTL: 15 * time.Second}); err == nil {
 		t.Fatal("missing locker accepted")
 	}
@@ -27,6 +24,8 @@ func TestConfigurationAndRegistration(t *testing.T) {
 		{name: "negative", spec: valid.spec, run: valid.run, timeout: -time.Second},
 		{name: "bad-spec", spec: "invalid", timeout: valid.timeout, run: valid.run},
 		{name: "six-fields", spec: "* * * * * *", timeout: valid.timeout, run: valid.run},
+		{name: "tz-prefix", spec: "TZ=UTC 0 * * * *", timeout: valid.timeout, run: valid.run},
+		{name: "cron-tz-prefix", spec: "CRON_TZ=UTC 0 * * * *", timeout: valid.timeout, run: valid.run},
 	} {
 		if err := s.Register(task); err == nil {
 			t.Fatalf("invalid task %q accepted", task.name)
@@ -53,36 +52,13 @@ func TestConfigurationAndRegistration(t *testing.T) {
 	}
 }
 
-func TestTimezoneDefaultsAndOverrides(t *testing.T) {
+func TestSchedulerUsesLocalTimezone(t *testing.T) {
 	previous := time.Local
 	t.Cleanup(func() { time.Local = previous })
 	time.Local = time.FixedZone("TestLocal", 9*60*60)
-	for _, tt := range []struct {
-		name string
-		cfg  Config
-		zone string
-		hour int
-	}{
-		{name: "default follows process", zone: "TestLocal", hour: 9},
-		{name: "explicit UTC", cfg: Config{Timezone: "UTC"}, zone: "UTC", hour: 0},
-		{name: "explicit Shanghai", cfg: Config{Timezone: "Asia/Shanghai"}, zone: "Asia/Shanghai", hour: 8},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			tt.cfg.Locker = testLocker{}
-			tt.cfg.LockTTL = 15 * time.Second
-			s, err := New(tt.cfg)
-			if err != nil {
-				t.Fatal(err)
-			}
-			loc := s.cron.Location()
-			if loc.String() != tt.zone {
-				t.Fatalf("timezone = %s, want %s", loc, tt.zone)
-			}
-			instant := time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)
-			if hour := instant.In(loc).Hour(); hour != tt.hour {
-				t.Fatalf("local hour = %d, want %d", hour, tt.hour)
-			}
-		})
+	s := newTestScheduler(t)
+	if loc := s.cron.Location(); loc != time.Local {
+		t.Fatalf("scheduler timezone = %s, want %s", loc, time.Local)
 	}
 }
 

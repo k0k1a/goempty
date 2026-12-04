@@ -22,10 +22,7 @@ import (
 // @description goempty HTTP API. Ordinary JSON responses use code/message/data; code 0 means success. Request IDs are returned in the X-Request-ID header. Health endpoints return an empty body.
 // @BasePath /
 func main() {
-	if err := initTimezone(); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
+	initTimezone()
 	log.Init()
 
 	ctx := context.Background()
@@ -79,11 +76,6 @@ func run() (runErr error) {
 
 // initTimezone sets the process default once during startup, before config
 // watchers and application components start. Never change time.Local at runtime.
-func initTimezone() error {
-	loc, err := time.LoadLocation("Asia/Shanghai")
-	if err != nil {
-		return fmt.Errorf("load application timezone: %w", err)
-	}
-	time.Local = loc
-	return nil
+func initTimezone() {
+	time.Local = time.FixedZone("UTC+8", 8*60*60)
 }

@@ -9,7 +9,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-	_ "time/tzdata" // Keep configured zones available in minimal deployment images.
 
 	"goempty/pkg/log"
 
@@ -51,10 +50,6 @@ type Scheduler struct {
 
 // New validates configuration without starting goroutines.
 func New(cfg Config) (*Scheduler, error) {
-	loc, err := cfg.location()
-	if err != nil {
-		return nil, err
-	}
 	if cfg.Locker == nil {
 		return nil, errors.New("scheduler: locker is required")
 	}
@@ -62,7 +57,7 @@ func New(cfg Config) (*Scheduler, error) {
 		return nil, errors.New("scheduler: lock TTL must be at least one millisecond")
 	}
 	return &Scheduler{
-		cron:    cron.New(cron.WithLocation(loc), cron.WithLogger(cronLogger{})),
+		cron:    cron.New(cron.WithLogger(cronLogger{})),
 		locker:  cfg.Locker,
 		lockTTL: cfg.LockTTL,
 		names:   make(map[string]struct{}),
@@ -71,6 +66,7 @@ func New(cfg Config) (*Scheduler, error) {
 
 // Register validates a task and rejects duplicate names or registration after Start.
 // Specs use five fields (minute first), or descriptors such as @every 10m.
+// Cron expressions use time.Local and cannot specify a timezone prefix.
 // Tasks must stop accessing protected resources before their lease expires.
 func (s *Scheduler) Register(task Task) error {
 	if task == nil {
@@ -91,6 +87,9 @@ func (s *Scheduler) Register(task Task) error {
 	}
 	if _, exists := s.names[name]; exists {
 		return fmt.Errorf("scheduler: duplicate task %q", name)
+	}
+	if strings.HasPrefix(spec, "TZ=") || strings.HasPrefix(spec, "CRON_TZ=") {
+		return fmt.Errorf("scheduler: task %q must use the local timezone", name)
 	}
 	job := cron.NewChain(cron.SkipIfStillRunning(cronLogger{name: name})).Then(
 		cron.FuncJob(func() { s.execute(task) }),
