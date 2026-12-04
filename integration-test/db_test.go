@@ -20,7 +20,7 @@ func TestMySQLLifecycleAndTransactions(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	handle, err := db.New(ctx, db.Config{
+	handle, closePool, err := db.New(db.Config{
 		DSN:          dsn,
 		MaxOpenConns: 2, MaxIdleConns: 1,
 		ConnMaxLifetime: time.Minute, ConnMaxIdleTime: time.Minute,
@@ -28,13 +28,17 @@ func TestMySQLLifecycleAndTransactions(t *testing.T) {
 	if err != nil {
 		t.Fatal("MySQL initialization failed; check test database connectivity and configuration")
 	}
-	handle = db.SetLogger(handle, logger.Discard)
+	handle = handle.Session(&gorm.Session{Logger: logger.Discard})
 	t.Cleanup(func() {
-		if err := db.Close(handle); err != nil {
+		if err := closePool(); err != nil {
 			t.Error(err)
 		}
 	})
-	if err := db.Ping(ctx, handle); err != nil {
+	pool, err := handle.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.PingContext(ctx); err != nil {
 		t.Fatal(err)
 	}
 	err = handle.WithContext(ctx).Connection(func(conn *gorm.DB) error {

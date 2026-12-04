@@ -231,6 +231,8 @@ func TestDefaultLoggerProcess(t *testing.T) {
 	case "invalid-explicit":
 		t.Setenv("LEVEL", "invalid")
 		applog.Init()
+	case "gorm":
+		runGORMLoggerTest(t)
 	case "request-id":
 		parent := context.Background()
 		ctx := context.WithValue(parent, "request_id", "request-1")

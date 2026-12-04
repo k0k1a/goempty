@@ -14,9 +14,6 @@ func New(ctx context.Context, cfg Config) (*goredis.Client, error) {
 	if err := cfg.Validate(); err != nil {
 		return nil, err
 	}
-	if err := ctx.Err(); err != nil {
-		return nil, fmt.Errorf("redis: initialize: %w", err)
-	}
 	client := goredis.NewClient(&goredis.Options{
 		Addr:                  cfg.Addr,
 		Username:              cfg.Username,

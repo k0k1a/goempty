@@ -10,8 +10,8 @@
 | --- | --- | --- |
 | Web 框架 | Gin | HTTP 路由、中间件及接口请求处理 |
 | 数据访问 | GORM | 关系型数据库的 ORM 与数据访问 |
-| 关系型数据库 | MySQL | 通过 GORM MySQL 驱动访问，基础封装位于 `pkg/db`；启动时以调用方 Context 校验连接，失败即退出 |
-| 关系型数据库 | PostgreSQL | 通过 GORM PostgreSQL 驱动访问，基础封装位于 `pkg/postgres`；启动时以调用方 Context 校验连接，失败即退出 |
+| 关系型数据库 | MySQL | 通过 GORM MySQL 驱动访问，基础封装位于 `pkg/db`；GORM 在启动时校验连接，失败即退出 |
+| 关系型数据库 | PostgreSQL | 通过 GORM PostgreSQL 驱动访问，基础封装位于 `pkg/postgres`；GORM 在启动时校验连接，失败即退出 |
 | Redis 客户端 | go-redis | Redis 连接与数据操作 |
 | 进程内异步任务 | Ants v2 | `pkg/async` 封装任务池，`pkg/event` 提供一对多事件分发；由 App 管理启停 |
 | MongoDB 客户端 | MongoDB 官方 Go Driver v2 | `pkg/mongodb` 提供连接封装，由 App 管理共享客户端 |
@@ -77,7 +77,8 @@
 - 构造函数不提前监听或启动未托管的后台任务，路由和中间件在监听前完成注册。任务注册或事件订阅失败时中止初始化。初始化失败时释放已创建资源。
 - 退出时并行关闭 HTTP、调度器和任务池，关闭期间的任务或事件提交可能失败。App 等待关闭调用返回后释放连接池。HTTP 排空超时会强制关闭连接，任务关闭超时后仍会释放共享依赖。
 - 沿调用链传递已有 Context，业务应响应取消；清理使用保留调用链值、独立于运行取消状态的限时 Context，关闭连接不能代替业务退出。
-- 连接池创建后立即以调用方 Context 执行 Ping 校验连通性，失败释放连接池并中止启动；超时由调用方 Context 和组件自身配置约束，启动后的连接参数变更仍需重启。
+- MySQL 和 PostgreSQL 由 GORM 在打开连接时自动 Ping，启动建连超时由 DSN 配置约束。两个 `New` 都返回关闭函数，由调用方在停止使用连接池后调用。
+- Redis 和 MongoDB 启动时以调用方 Context 执行 Ping，失败释放已创建的资源并中止启动。运行中的连接参数变更需重启后生效。
 
 ## MongoDB 原子性
 

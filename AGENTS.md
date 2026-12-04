@@ -23,6 +23,7 @@
 | 列表与分页 | [公共分页](conventions.md#公共分页) |
 | 外部 HTTP 调用 | [客户端放置与依赖](architecture.md#外部-http-客户端)、[调用约定](conventions.md#外部-http-调用) |
 | 配置来源或热加载 | [配置](conventions.md#配置) |
+| 日志初始化、共享实例注入或独立实例清理 | [组件选型中的日志约定](conventions.md#组件选型) |
 | 组件启动、关闭或资源释放 | [生命周期](conventions.md#生命周期) |
 | MongoDB 建模或原子更新 | [事务职责](architecture.md#事务职责)、[MongoDB 原子性](conventions.md#mongodb-原子性) |
 | 数据库结构变更或迁移脚本 | [数据库变更](conventions.md#数据库变更) |

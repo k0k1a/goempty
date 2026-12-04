@@ -43,12 +43,12 @@ type postgresHandle struct{ *gorm.DB }
 // newMySQL owns the shared pool. Wire cleans it up on assembly failure;
 // App closes it after HTTP and task shutdown on successful initialization.
 func newMySQL(ctx context.Context, cfg db.Config) (mysqlHandle, func(), error) {
-	handle, err := db.New(ctx, cfg)
+	handle, closePool, err := db.New(cfg)
 	if err != nil {
 		return mysqlHandle{}, nil, err
 	}
 	return mysqlHandle{handle}, func() {
-		if err := db.Close(handle); err != nil {
+		if err := closePool(); err != nil {
 			log.Error(context.WithoutCancel(ctx), "Close MySQL failed", zap.Error(err))
 		}
 	}, nil
@@ -57,12 +57,12 @@ func newMySQL(ctx context.Context, cfg db.Config) (mysqlHandle, func(), error) {
 // newPostgres owns the shared pool. Wire cleans it up on assembly failure;
 // App closes it after HTTP and task shutdown on successful initialization.
 func newPostgres(ctx context.Context, cfg postgres.Config) (postgresHandle, func(), error) {
-	handle, err := postgres.New(ctx, cfg)
+	handle, closePool, err := postgres.New(cfg)
 	if err != nil {
 		return postgresHandle{}, nil, err
 	}
 	return postgresHandle{handle}, func() {
-		if err := postgres.Close(handle); err != nil {
+		if err := closePool(); err != nil {
 			log.Error(context.WithoutCancel(ctx), "Close PostgreSQL failed", zap.Error(err))
 		}
 	}, nil

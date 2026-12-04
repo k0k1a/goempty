@@ -146,10 +146,18 @@ func TestInitializeMySQLLifecycle(t *testing.T) {
 			t.Error(err)
 		}
 	})
-	if err := db.Ping(ctx, a.mysql); err != nil {
+	mysqlPool, err := a.mysql.DB()
+	if err != nil {
+		t.Fatal("cannot access assembled MySQL pool")
+	}
+	if err := mysqlPool.PingContext(ctx); err != nil {
 		t.Fatal("assembled MySQL is unavailable")
 	}
-	if err := postgres.Ping(ctx, a.postgres); err != nil {
+	postgresPool, err := a.postgres.DB()
+	if err != nil {
+		t.Fatal("cannot access assembled PostgreSQL pool")
+	}
+	if err := postgresPool.PingContext(ctx); err != nil {
 		t.Fatal("assembled PostgreSQL is unavailable")
 	}
 	if err := redis.Ping(ctx, a.redisClient); err != nil {
@@ -164,10 +172,10 @@ func TestInitializeMySQLLifecycle(t *testing.T) {
 	if err := a.Run(canceled); err != nil {
 		t.Fatal(err)
 	}
-	if err := db.Ping(ctx, a.mysql); err == nil {
+	if err := mysqlPool.PingContext(ctx); err == nil {
 		t.Fatal("MySQL remains open after application cleanup")
 	}
-	if err := postgres.Ping(ctx, a.postgres); err == nil {
+	if err := postgresPool.PingContext(ctx); err == nil {
 		t.Fatal("PostgreSQL remains open after application cleanup")
 	}
 	if err := a.redisClient.Ping(ctx).Err(); !errors.Is(err, goredis.ErrClosed) {
