@@ -12,7 +12,8 @@
 | 类型、依赖及 receiver 命名 | [各层命名规范](architecture.md#各层命名规范) |
 | 输入、结果、数据库对象及跨层复用 | [对象与复用](architecture.md#对象与复用) |
 | 校验职责与调用契约 | [校验与调用契约](conventions.md#校验与调用契约) |
-| HTTP 或 MQ 入口 | [HTTP 与 MQ](architecture.md#http-与-mq) |
+| HTTP 入口 | [HTTP](architecture.md#http)。接口或 Swagger 注释变更时，另读 [Swagger 文档生成](README.md#swagger-文档生成) |
+| MQ 入口 | [消息消费与发布](architecture.md#消息消费与发布) |
 | Kafka 消费与重试 | [Kafka 消费](conventions.md#kafka-消费) |
 | 进程内事件或直接提交异步任务 | [入口与装配](architecture.md#进程内异步任务与事件)、[提交与执行约定](conventions.md#进程内异步任务与事件) |
 | 原子操作、事务或并发更新 | [事务职责](architecture.md#事务职责) |
@@ -26,7 +27,7 @@
 | MongoDB 建模或原子更新 | [事务职责](architecture.md#事务职责)、[MongoDB 原子性](conventions.md#mongodb-原子性) |
 | 数据库结构变更或迁移脚本 | [数据库变更](conventions.md#数据库变更) |
 | 缓存 | [缓存接入](architecture.md#缓存接入)、[缓存使用规范](conventions.md#缓存使用规范) |
-| 定时任务与分布式锁 | [任务入口与装配](architecture.md#定时任务)、[调度约定](conventions.md#定时任务) |
+| 定时任务与分布式锁 | 新增任务或调整 Redis Locker 装配，读 [任务入口与装配](architecture.md#定时任务)。调整租约、超时或跳过行为，读 [调度约定](conventions.md#定时任务) |
 | 文件定位或测试放置 | [目录结构](architecture.md#目录结构)、[测试放置](architecture.md#测试放置) |
 
 ## 文档职责

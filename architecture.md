@@ -91,9 +91,9 @@ service 放在同一个 Go 包内，通过业务文件和不同 Service 类型�
 
 ### 消息消费与发布
 
-- 消费入口放 `internal/consumer`：controller 实现 handler 接口、持有 service 依赖，按 topic + event type 注册分发并校验消息字段；data 解码、ACK、重试等协议行为由对应的基础封装处理。
+- 消费入口放在 `internal/consumer`。Consumer 实现 handler 接口，校验消息字段并调用 Service。消息解码、ACK 和重试由对应的基础封装处理。
 - 消息发布实现放 `internal/repo/publisher`；service 通过接口使用发布能力。
-- 消费者注册与启停装配放 `internal/app/messaging.go`。
+- `internal/app/messaging.go` 按 topic 和 event type 注册处理器并创建消费者，由 App 统一管理启停。
 - 通用连接与发布消费基础封装按实际中间件命名，如 `pkg/rabbitmq` 或 `pkg/kafka`，不包含订单等业务知识。目录树中的 rabbitmq 为命名示例，不指定中间件选型。
 - 消息对象统一放 `internal/entity/<业务>_message.go`。消息由独立发布者、消费者维护，或有独立版本及兼容性要求时，单独定义消息类型；其余场景按字段和语义判断是否复用已有对象。
 

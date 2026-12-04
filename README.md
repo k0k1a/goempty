@@ -106,7 +106,7 @@ make build APP_NAME=myservice DIST_DIR=dist
 
 不同平台构建默认写入同一路径，需保留多份产物时指定不同的 `DIST_DIR`。`APP_NAME` 决定可执行文件名，应用运行时仍通过环境变量 `APP_NAME` 选择配置文件。启用 CGO 时需准备目标平台的 C 工具链。
 
-MySQL / PostgreSQL / Redis / MongoDB 真实服务测试在缺少对应变量时跳过，不等于已经验证连接。仅使用隔离服务：
+真实服务测试需要设置对应的环境变量并使用隔离服务。缺少变量时，对应测试会跳过。
 
 | 测试环境变量 | 要求 |
 | --- | --- |
@@ -115,8 +115,9 @@ MySQL / PostgreSQL / Redis / MongoDB 真实服务测试在缺少对应变量时�
 | `GOEMPTY_TEST_REDIS_ADDR` | 测试 Redis 地址，形如 `127.0.0.1:6379` |
 | `GOEMPTY_TEST_REDIS_USERNAME` / `GOEMPTY_TEST_REDIS_PASSWORD` | 按需设置 |
 | `GOEMPTY_TEST_MONGODB_URI` | 隔离 MongoDB 连接串，按需包含认证和 TLS 参数 |
+| `GOEMPTY_TEST_KAFKA_BROKERS` | 隔离 Kafka broker 地址，多个地址用逗号分隔。测试会创建并删除临时 topic |
 
-这些变量只用于测试，不覆盖应用 YAML。设置后运行 `go test -count=1 ./internal/app ./integration-test`，应用组装生命周期测试同时需要四个服务。
+这些变量只用于测试，不覆盖应用 YAML。设置后运行 `go test -count=1 ./internal/app ./integration-test`。应用组装生命周期测试同时需要 MySQL、PostgreSQL、Redis 和 MongoDB。
 
 ## 开发导航
 
@@ -133,4 +134,6 @@ MySQL / PostgreSQL / Redis / MongoDB 真实服务测试在缺少对应变量时�
 make wire
 ```
 
-接口和注释变化后运行 `make docs`（等同于 `go run ./scripts/generate-api-docs`），更新 `docs/swagger/` 下的 JSON 和 YAML。Swagger 的 `@BasePath` 固定为 `/`，`@Router` 写与实际路由一致的完整路径和方法。
+### Swagger 文档生成
+
+HTTP 接口或 Swagger 注释变更后，运行 `make docs`（等同于 `go run ./scripts/generate-api-docs`），更新 `docs/swagger/` 下的 JSON 和 YAML。Swagger 的 `@BasePath` 固定为 `/`，`@Router` 写与实际路由一致的完整路径和方法。
