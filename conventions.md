@@ -42,8 +42,8 @@
 
 - **Repo**。数据库、缓存、消息发布等 Repo 直接返回错误，业务上下文由 Service 记录。
 - **WebAPI**。三方业务状态检查失败时，日志记录原始 `code` 和 `message`，返回的自定义错误只携带三方 `code`。
-- **Service**。Repo 调用发生实际故障时必须记录 `ERROR`，其他业务异常按需记录。需要追溯的操作用 `INFO` 记录操作者、动作、目标和结果。
-- **Controller**。Service 返回的错误统一交给 `response.RespondError`，Handler 无需另记日志。
+- **Service**。Repo 调用发生实际故障时，记录包含业务上下文的 `ERROR`。其他业务异常按需记录。成功操作仅在有明确审计或追溯要求时记录业务 `INFO`，并记录操作者、动作、目标和结果。
+- **Controller**。Service 返回的错误由 Controller 统一交给 `response.RespondError`。普通错误即使已在 Service 记录，也走公共兜底日志。
 - **调试日志**。仅在排查时需要查看的细节，按需用 `DEBUG` 记录。例如接口响应或消费消息反序列化失败时，可按原值完整记录相关请求参数、响应体或消息体。线上关闭 `DEBUG`。
 
 ## 版本约定
