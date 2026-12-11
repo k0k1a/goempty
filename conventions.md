@@ -38,6 +38,14 @@
 - 普通 error（包括类型化 nil 业务错误）统一返回 HTTP 400、`code: -1`、`message: "未知错误"`，原始错误记录日志。
 - 普通 JSON 响应使用 `code/message/data` 外壳，成功固定 HTTP 200、code 为 0，失败固定 HTTP 400。204、文件和流式响应使用各自的响应方式。请求 ID 通过 `X-Request-ID` 响应头返回。
 
+## 业务日志
+
+- **Repo**。数据库、缓存、消息发布等 Repo 直接返回错误，业务上下文由 Service 记录。
+- **WebAPI**。三方业务状态检查失败时，日志记录原始 `code` 和 `message`，返回的自定义错误只携带三方 `code`。
+- **Service**。Repo 调用发生实际故障时必须记录 `ERROR`，其他业务异常按需记录。需要追溯的操作用 `INFO` 记录操作者、动作、目标和结果。
+- **Controller**。Service 返回的错误统一交给 `response.RespondError`，Handler 无需另记日志。
+- **调试日志**。接口响应、消费消息反序列化失败时，原始请求参数、响应体或消息体等调试详情用 `DEBUG` 按原值完整记录。线上关闭 `DEBUG`。
+
 ## 版本约定
 
 - 已引入依赖的版本以 `go.mod` 为准；其他组件按实际需求选型。
@@ -53,7 +61,7 @@
 
 ## 外部 HTTP 调用
 
-传递已有 Context，设置超时，检查 HTTP 与业务状态，限制并解析响应，可靠关闭响应体，不泄露凭据或上游原始响应。仅按幂等性和实际协议设计重试。
+传递已有 Context，设置超时，检查 HTTP 与业务状态，限制并解析响应，可靠关闭响应体。对外响应不得包含凭据或上游原始响应，内部日志遵循[业务日志](#业务日志)。仅按幂等性和实际协议设计重试。
 
 模板默认不发起外部请求。外部客户端使用 `github.com/go-resty/resty/v2`，配置类型放在客户端同包 `config.go`，YAML 按业务名设置顶层配置节，提供 `baseurl`、`timeout` 等字段。接口路径在代码中定义，参数和响应类型放在同包 `model.go`。 [Hello 客户端示例](internal/repo/webapi/hello/client.go)
 
