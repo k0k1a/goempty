@@ -23,9 +23,7 @@ make build
 ./dist/app
 ```
 
-HTTP 路由统一使用 `/goempty/v1` 前缀。`GET /goempty/v1/hello` 返回包含固定问候语的 JSON。`GET /goempty/v1/healthz` 和 `GET /goempty/v1/readyz` 返回 200 空响应，当前只反映 HTTP 服务可响应。部署探针应使用带前缀的地址。
-
-保留定时任务时，每分钟整点，取得 Redis 任务锁的实例会尝试发布问候事件。订阅者完成处理后可在服务日志中看到 `Hello task greeting`。HTTP 和定时事件示例共用同一份固定问候语。另有一个独立的[外部 HTTP 客户端示例](internal/repo/webapi/hello/client.go)，可按需使用。
+HTTP 路由统一使用 `/goempty/v1` 前缀。`GET /goempty/v1/healthz` 和 `GET /goempty/v1/readyz` 返回 HTTP 200 空响应，仅表示 HTTP 服务可响应，不检查外部依赖的连通性。部署探针应使用带前缀的地址。
 
 配置文件支持监听重载，但已有 MySQL、PostgreSQL、Redis、MongoDB 连接池不会重建；连接参数以及入口设置的 HTTP、关闭参数变更需重启。完整边界见[配置约定](conventions.md#配置)。
 
@@ -66,7 +64,7 @@ curl --fail http://127.0.0.1:8090/goempty/v1/healthz
 docker compose logs --tail=100 goempty-api
 ```
 
-宿主机上的 Nginx 可反代到 `127.0.0.1:8090`。同一宿主机部署多个由 Nginx 代理的项目时，为每个项目分配不同的宿主机端口。应用文件日志写入 `logs/app_prod.log`，Docker 单独轮转容器的标准输出和标准错误。健康端点返回 HTTP 200 空响应，Kafka 连通性可通过 `POST /goempty/v1/hello/message` 单独验证。
+宿主机上的 Nginx 可反代到 `127.0.0.1:8090`。同一宿主机部署多个由 Nginx 代理的项目时，为每个项目分配不同的宿主机端口。应用文件日志写入 `logs/app_prod.log`，Docker 单独轮转容器的标准输出和标准错误。健康端点返回 HTTP 200 空响应。
 
 执行 `docker compose stop` 停止服务。Compose 为应用处理 `SIGTERM` 和清理连接预留 45 秒，正常退出时日志会出现 `Application stopped`。
 

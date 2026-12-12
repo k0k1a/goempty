@@ -6,9 +6,12 @@ import (
 	"time"
 
 	"goempty/internal/service"
+	"goempty/pkg/log"
+
+	"go.uber.org/zap"
 )
 
-// HelloJob schedules the greeting event demo.
+// HelloJob logs the greeting on a schedule.
 type HelloJob struct {
 	helloService *service.HelloService
 }
@@ -22,5 +25,6 @@ func (*HelloJob) Spec() string           { return "* * * * *" }
 func (*HelloJob) Timeout() time.Duration { return 5 * time.Second }
 
 func (j *HelloJob) Run(ctx context.Context) error {
-	return j.helloService.PublishGreeting(ctx)
+	log.Info(ctx, "Hello task greeting", zap.String("message", j.helloService.Hello()))
+	return nil
 }

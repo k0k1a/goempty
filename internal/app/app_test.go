@@ -6,6 +6,8 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"net/http/httptest"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -511,7 +513,7 @@ func (h testEventHandler) Handle(ctx context.Context, e event.Event) error {
 type unexpectedHelloPublisher struct{}
 
 func (unexpectedHelloPublisher) Publish(context.Context, event.Event) error {
-	panic("HTTP Hello must not publish events")
+	panic("unexpected greeting event")
 }
 
 type unexpectedHelloMessagePublisher struct{}
@@ -524,7 +526,24 @@ func newTestHelloService(repo db.HelloRepository) *service.HelloService {
 	return service.NewHelloService(repo, unexpectedHelloPublisher{}, unexpectedHelloMessagePublisher{})
 }
 
-func TestHelloJobEventFlow(t *testing.T) {
+type countingHelloRepo struct{ calls int }
+
+func (r *countingHelloRepo) Hello() string {
+	r.calls++
+	return "scheduled greeting"
+}
+
+func TestHelloJob(t *testing.T) {
+	repo := &countingHelloRepo{}
+	if err := job.NewHelloJob(newTestHelloService(repo)).Run(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if repo.calls != 1 {
+		t.Fatalf("Hello calls = %d, want 1", repo.calls)
+	}
+}
+
+func TestHTTPHelloEventFlow(t *testing.T) {
 	a, err := newHTTPTestApp(config.Config{
 		HTTP: httpserver.Config{Addr: "127.0.0.1:0"}, ShutdownTimeout: time.Second,
 	})
@@ -545,6 +564,22 @@ func TestHelloJobEventFlow(t *testing.T) {
 		t.Fatalf("Hello event controller registration = %v", err)
 	}
 
+	handler := newHTTPHandler(&httpDependencies{HelloService: helloService})
+	post := func(status, code int) {
+		t.Helper()
+		recorder := httptest.NewRecorder()
+		handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, "/goempty/v1/hello/event", nil))
+		var body map[string]json.RawMessage
+		if err := json.Unmarshal(recorder.Body.Bytes(), &body); err != nil {
+			t.Fatal(err)
+		}
+		if recorder.Code != status || string(body["code"]) != strconv.Itoa(code) || string(body["data"]) != "null" {
+			t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body.String())
+		}
+	}
+	// The bus rejects submissions before startup.
+	post(http.StatusBadRequest, -1)
+
 	received := make(chan event.Event, 1)
 	if err := a.eventBus.Subscribe(entity.HelloGreetingRequested, testEventHandler{
 		name: "probe",
@@ -563,10 +598,7 @@ func TestHelloJobEventFlow(t *testing.T) {
 		t.Fatal(err)
 	}
 	a.eventBus.Start()
-	// Invoke the demo job directly so the test does not depend on a minute boundary.
-	if err := job.NewHelloJob(helloService).Run(t.Context()); err != nil {
-		t.Fatal(err)
-	}
+	post(http.StatusOK, 0)
 	select {
 	case e := <-received:
 		if greeting, ok := e.(entity.HelloGreetingEvent); !ok || greeting.Message != "hello" {

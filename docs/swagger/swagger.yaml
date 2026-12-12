@@ -87,6 +87,30 @@ paths:
       summary: Get a greeting
       tags:
       - hello
+  /goempty/v1/hello/event:
+    post:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Event accepted for asynchronous processing, data is null
+          headers:
+            X-Request-ID:
+              description: Request ID
+              type: string
+          schema:
+            $ref: '#/definitions/response.Response-any'
+        "400":
+          description: Event submission failed
+          headers:
+            X-Request-ID:
+              description: Request ID
+              type: string
+          schema:
+            $ref: '#/definitions/response.Response-any'
+      summary: Submit a hello event
+      tags:
+      - hello
   /goempty/v1/hello/message:
     post:
       consumes:

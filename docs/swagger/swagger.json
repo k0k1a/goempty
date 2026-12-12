@@ -64,6 +64,43 @@
                 }
             }
         },
+        "/goempty/v1/hello/event": {
+            "post": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "hello"
+                ],
+                "summary": "Submit a hello event",
+                "responses": {
+                    "200": {
+                        "description": "Event accepted for asynchronous processing, data is null",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response-any"
+                        },
+                        "headers": {
+                            "X-Request-ID": {
+                                "type": "string",
+                                "description": "Request ID"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Event submission failed",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response-any"
+                        },
+                        "headers": {
+                            "X-Request-ID": {
+                                "type": "string",
+                                "description": "Request ID"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/goempty/v1/hello/message": {
             "post": {
                 "consumes": [

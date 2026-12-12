@@ -30,6 +30,22 @@ func (h *HelloController) Hello(c *gin.Context) {
 	response.Success(c, entity.HelloResponse{Message: h.helloService.Hello()})
 }
 
+// PublishEvent submits a greeting for in-process handling.
+// @Summary Submit a hello event
+// @Tags hello
+// @Produce json
+// @Success 200 {object} response.Response[any] "Event accepted for asynchronous processing, data is null"
+// @Failure 400 {object} response.Response[any] "Event submission failed"
+// @Header all {string} X-Request-ID "Request ID"
+// @Router /goempty/v1/hello/event [post]
+func (h *HelloController) PublishEvent(c *gin.Context) {
+	if err := h.helloService.PublishGreeting(c.Request.Context()); err != nil {
+		response.RespondError(c, err)
+		return
+	}
+	response.Success[any](c, nil)
+}
+
 // PublishMessage publishes one hello greeting message to Kafka.
 // @Summary Publish a hello message
 // @Tags hello
