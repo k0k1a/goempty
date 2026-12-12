@@ -25,7 +25,7 @@ make build
 
 HTTP 路由统一使用 `/goempty/v1` 前缀。`GET /goempty/v1/healthz` 和 `GET /goempty/v1/readyz` 返回 HTTP 200 空响应，仅表示 HTTP 服务可响应，不检查外部依赖的连通性。部署探针应使用带前缀的地址。
 
-配置文件支持监听重载，但已有 MySQL、PostgreSQL、Redis、MongoDB 连接池不会重建；连接参数以及入口设置的 HTTP、关闭参数变更需重启。完整边界见[配置约定](conventions.md#配置)。
+配置文件支持监听重载，但已有 MySQL、PostgreSQL、Redis、MongoDB 连接池不会重建；连接参数以及入口设置的 HTTP、关闭参数变更需重启。完整边界见[配置约定](docs/conventions.md#配置)。
 
 ## Docker Compose 部署
 
@@ -123,8 +123,9 @@ make build APP_NAME=myservice DIST_DIR=dist
 | --- | --- |
 | [项目指导](AGENTS.md) | AI 阅读入口、修改与验证约束 |
 | [Claude Code 入口](CLAUDE.md) | 导入 AGENTS.md，无独立规则 |
-| [项目架构](architecture.md) | 分层、对象复用、Repo 事务职责 |
-| [技术栈与公共规范](conventions.md) | 组件选型、错误、分页、缓存规则 |
+| [Go 开发规范](docs/golang.md) | 接收者命名与 Context |
+| [项目架构](docs/architecture.md) | 分层、对象复用、Repo 事务职责 |
+| [技术选型与项目约定](docs/conventions.md) | 组件选型、错误、分页、缓存规则 |
 
 修改 Wire 声明后，在根目录运行以下命令并检查生成差异；普通构建无需生成：
 

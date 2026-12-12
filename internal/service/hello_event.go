@@ -17,9 +17,6 @@ type HelloEventPublisher interface {
 
 // PublishGreeting reads a greeting and submits it to the event bus.
 func (s *HelloService) PublishGreeting(ctx context.Context) error {
-	if err := ctx.Err(); err != nil {
-		return err
-	}
 	return s.helloPublisher.Publish(ctx, entity.HelloGreetingEvent{Message: s.Hello()})
 }
 

@@ -49,7 +49,7 @@ service 放在同一个 Go 包内，通过业务文件和不同 Service 类型�
 
 - 构造函数与类型名对应，例如 `NewUserController`、`NewUserService`、`NewUserRepo`、`NewUserCache`、`NewInventoryClient`。
 - 依赖变量不使用含义模糊的 `s`、`r`、`svc`、`repo`、`client` 或仅业务复数等名称；例如 Service 的数据库依赖命名为 `userRepo`，缓存依赖命名为 `userCache`，便于区分相同业务的不同能力。
-- 方法接收者（receiver）不受职责后缀规则约束，使用简短单词或字母，同一类型保持一致。
+- 方法接收者（receiver）不受职责后缀规则约束，命名见 [Go 开发规范](golang.md#命名)。
 - 接口按行为或能力命名，例如 `UserRepository`；注入该接口的数据库实现变量仍命名为 `userRepo`。不使用 `IUserRepo`、`UserInterface` 等无明确能力含义的命名。
 - 此规则针对业务组件及其依赖，不给普通业务数据、标准库类型或基础库原生句柄强加层后缀；包名和文件名继续遵循 Go 与项目已有规范。
 
@@ -118,7 +118,7 @@ Wire 将使用共享 Redis 客户端的 `*redis.Locker` 绑定到 `scheduler.Loc
 
 ## 测试放置
 
-单元测试与被测代码就近放置。需要数据库、MQ 或完整 HTTP 服务的验证放在 `integration-test`。 [验证流程](AGENTS.md#验证)
+单元测试与被测代码就近放置。需要数据库、MQ 或完整 HTTP 服务的验证放在 `integration-test`。 [验证流程](../AGENTS.md#验证)
 
 ## 事务职责
 
@@ -202,6 +202,9 @@ MongoDB 的原子操作与事务同样由 Repo 封装。操作选择、失败语
 ├── migrations/                     # 按需，数据库版本迁移脚本
 ├── integration-test/               # 依赖实际组件的集成测试
 ├── docs/
+│   ├── golang.md                   # Go 开发规范
+│   ├── architecture.md             # 目录、分层依赖与事务边界
+│   ├── conventions.md              # 技术选型与项目约定
 │   └── swagger/                    # Swagger 接口文档
 ├── scripts/
 │   └── generate-api-docs/          # Swagger 文档生成入口
@@ -209,9 +212,7 @@ MongoDB 的原子操作与事务同样由 Repo 封装。操作选择、失败语
 ├── .gitignore
 ├── .env.example                    # 按需，环境变量示例
 ├── AGENTS.md                       # 项目规则与文档阅读入口
-├── architecture.md                 # 目录、分层依赖与事务边界
 ├── CLAUDE.md                       # Claude Code 入口，导入 AGENTS.md
-├── conventions.md                  # 组件选型与通用约定
 ├── Dockerfile                      # 应用镜像构建
 ├── compose_tpl.yml                 # 单应用容器部署模板
 ├── Makefile                        # 构建、生成与测试命令
