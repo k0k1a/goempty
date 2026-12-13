@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"goempty/internal/entity"
+	"goempty/internal/repo/db"
 	"goempty/internal/service"
 
 	"github.com/gin-gonic/gin"
@@ -21,6 +22,10 @@ type helloRepoStub struct {
 
 func (r helloRepoStub) Hello() string {
 	return r.message
+}
+
+func (r helloRepoStub) GetGreeting(context.Context, int64) (*entity.Greeting, error) {
+	panic("unexpected greeting lookup")
 }
 
 func TestHTTPHelloRoute(t *testing.T) {
@@ -76,7 +81,7 @@ func (p *helloMessagePublisherStub) PublishGreeting(_ context.Context, message e
 func TestHTTPHelloMessageRoute(t *testing.T) {
 	publisher := &helloMessagePublisherStub{}
 	handler := newHTTPHandler(&httpDependencies{
-		HelloService: service.NewHelloService(helloRepoStub{message: "repo greeting"}, unexpectedHelloPublisher{}, publisher),
+		HelloService: service.NewHelloService(helloRepoStub{message: "repo greeting"}, unexpectedHelloPublisher{}, publisher, nil),
 	})
 	post := func(body string) *httptest.ResponseRecorder {
 		recorder := httptest.NewRecorder()
@@ -214,6 +219,44 @@ func TestHTTPRequestID(t *testing.T) {
 			handler.ServeHTTP(recorder, request)
 			if recorder.Code != tc.status || recorder.Header().Get("X-Request-ID") != "app-request-1" {
 				t.Fatalf("status = %d, X-Request-ID = %q", recorder.Code, recorder.Header().Get("X-Request-ID"))
+			}
+		})
+	}
+}
+
+type missHelloCache struct{}
+
+func (missHelloCache) String() string { return "greeting" }
+
+func (missHelloCache) Get(context.Context, int64) (*entity.Greeting, bool, error) {
+	return nil, false, nil
+}
+func (missHelloCache) Set(context.Context, int64, *entity.Greeting) error { return nil }
+func (missHelloCache) Delete(context.Context, int64) error                { panic("unexpected deletion") }
+
+func TestHTTPGreetingCache(t *testing.T) {
+	handler := newHTTPHandler(&httpDependencies{HelloService: service.NewHelloService(db.NewHelloRepo(), nil, nil, missHelloCache{})})
+	for _, tc := range []struct {
+		id           string
+		status, code int
+	}{
+		{"1", 200, 0}, {"2", 400, 100004}, {"0", 400, 100001}, {"-1", 400, 100001}, {"abc", 400, 100001},
+	} {
+		t.Run(tc.id, func(t *testing.T) {
+			w := httptest.NewRecorder()
+			handler.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/goempty/v1/hello/cache/"+tc.id, nil))
+			var body struct {
+				Code int
+				Data *entity.Greeting
+			}
+			if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
+				t.Fatal(err)
+			}
+			if w.Code != tc.status || body.Code != tc.code {
+				t.Fatalf("status %d: %s", w.Code, w.Body)
+			}
+			if tc.code == 0 && (body.Data == nil || *body.Data != (entity.Greeting{ID: 1, Message: "hello"})) {
+				t.Fatalf("unexpected greeting: %s", w.Body)
 			}
 		})
 	}

@@ -366,7 +366,7 @@ func newHTTPTestApp(cfg config.Config) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	helloService := service.NewHelloService(db.NewHelloRepo(), events, unexpectedHelloMessagePublisher{})
+	helloService := service.NewHelloService(db.NewHelloRepo(), events, unexpectedHelloMessagePublisher{}, nil)
 	server, err := newHTTPServer(cfg.HTTP, &httpDependencies{HelloService: helloService})
 	if err != nil {
 		return nil, err
@@ -523,10 +523,13 @@ func (unexpectedHelloMessagePublisher) PublishGreeting(context.Context, entity.H
 }
 
 func newTestHelloService(repo db.HelloRepository) *service.HelloService {
-	return service.NewHelloService(repo, unexpectedHelloPublisher{}, unexpectedHelloMessagePublisher{})
+	return service.NewHelloService(repo, unexpectedHelloPublisher{}, unexpectedHelloMessagePublisher{}, nil)
 }
 
-type countingHelloRepo struct{ calls int }
+type countingHelloRepo struct {
+	db.HelloRepo
+	calls int
+}
 
 func (r *countingHelloRepo) Hello() string {
 	r.calls++
@@ -556,7 +559,7 @@ func TestHTTPHelloEventFlow(t *testing.T) {
 		}
 	})
 
-	helloService := service.NewHelloService(db.NewHelloRepo(), a.eventBus, unexpectedHelloMessagePublisher{})
+	helloService := service.NewHelloService(db.NewHelloRepo(), a.eventBus, unexpectedHelloMessagePublisher{}, nil)
 	if err := a.scheduler.Register(job.NewHelloJob(helloService)); err == nil {
 		t.Fatal("Hello Job was not registered during assembly")
 	}

@@ -64,6 +64,54 @@
                 }
             }
         },
+        "/goempty/v1/hello/cache/{id}": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "hello"
+                ],
+                "summary": "Get a cached greeting",
+                "parameters": [
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "example": 1,
+                        "description": "Greeting ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Greeting found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response-entity_Greeting"
+                        },
+                        "headers": {
+                            "X-Request-ID": {
+                                "type": "string",
+                                "description": "Request ID"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid ID, greeting not found or internal error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response-any"
+                        },
+                        "headers": {
+                            "X-Request-ID": {
+                                "type": "string",
+                                "description": "Request ID"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/goempty/v1/hello/event": {
             "post": {
                 "produces": [
@@ -174,6 +222,19 @@
         }
     },
     "definitions": {
+        "entity.Greeting": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "message": {
+                    "type": "string",
+                    "example": "hello"
+                }
+            }
+        },
         "entity.HelloGreetingMessage": {
             "type": "object",
             "required": [
@@ -203,6 +264,31 @@
                 },
                 "data": {
                     "description": "接口业务数据；失败时为 null"
+                },
+                "message": {
+                    "description": "响应消息，成功时为 success，失败时为可公开的错误说明",
+                    "type": "string"
+                },
+                "request_id": {
+                    "description": "预留的可选请求 ID，当前不输出此字段；实际请求 ID 通过 X-Request-ID 响应头返回",
+                    "type": "string"
+                }
+            }
+        },
+        "response.Response-entity_Greeting": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "description": "业务状态码，0 表示成功，非 0 表示失败；未知内部错误为 -1",
+                    "type": "integer"
+                },
+                "data": {
+                    "description": "接口业务数据；失败时为 null",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/entity.Greeting"
+                        }
+                    ]
                 },
                 "message": {
                     "description": "响应消息，成功时为 success，失败时为可公开的错误说明",

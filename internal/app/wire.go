@@ -6,6 +6,7 @@ import (
 	"context"
 
 	"goempty/config"
+	"goempty/internal/repo/cache"
 	"goempty/internal/repo/db"
 	"goempty/internal/repo/publisher"
 	"goempty/internal/service"
@@ -29,6 +30,8 @@ func initialize(ctx context.Context, cfg config.Config) (*App, func(), error) {
 		newMongoDB,
 		newKafkaProducer,
 		db.NewHelloRepo,
+		cache.NewRedisHelloCache,
+		wire.Bind(new(cache.HelloCache), new(*cache.RedisHelloCache)),
 		publisher.NewHelloPublisher,
 		wire.Bind(new(db.HelloRepository), new(*db.HelloRepo)),
 		wire.Bind(new(service.HelloEventPublisher), new(*event.Bus)),

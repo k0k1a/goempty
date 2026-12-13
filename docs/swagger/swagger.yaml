@@ -1,5 +1,14 @@
 basePath: /
 definitions:
+  entity.Greeting:
+    properties:
+      id:
+        example: 1
+        type: integer
+      message:
+        example: hello
+        type: string
+    type: object
   entity.HelloGreetingMessage:
     properties:
       message:
@@ -19,6 +28,22 @@ definitions:
         description: 业务状态码，0 表示成功，非 0 表示失败；未知内部错误为 -1
         type: integer
       data:
+        description: 接口业务数据；失败时为 null
+      message:
+        description: 响应消息，成功时为 success，失败时为可公开的错误说明
+        type: string
+      request_id:
+        description: 预留的可选请求 ID，当前不输出此字段；实际请求 ID 通过 X-Request-ID 响应头返回
+        type: string
+    type: object
+  response.Response-entity_Greeting:
+    properties:
+      code:
+        description: 业务状态码，0 表示成功，非 0 表示失败；未知内部错误为 -1
+        type: integer
+      data:
+        allOf:
+        - $ref: '#/definitions/entity.Greeting'
         description: 接口业务数据；失败时为 null
       message:
         description: 响应消息，成功时为 success，失败时为可公开的错误说明
@@ -85,6 +110,38 @@ paths:
           schema:
             $ref: '#/definitions/response.Response-any'
       summary: Get a greeting
+      tags:
+      - hello
+  /goempty/v1/hello/cache/{id}:
+    get:
+      parameters:
+      - description: Greeting ID
+        example: 1
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Greeting found
+          headers:
+            X-Request-ID:
+              description: Request ID
+              type: string
+          schema:
+            $ref: '#/definitions/response.Response-entity_Greeting'
+        "400":
+          description: Invalid ID, greeting not found or internal error
+          headers:
+            X-Request-ID:
+              description: Request ID
+              type: string
+          schema:
+            $ref: '#/definitions/response.Response-any'
+      summary: Get a cached greeting
       tags:
       - hello
   /goempty/v1/hello/event:

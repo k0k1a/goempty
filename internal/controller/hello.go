@@ -68,3 +68,28 @@ func (h *HelloController) PublishMessage(c *gin.Context) {
 	}
 	response.Success(c, entity.HelloResponse{Message: message.Message})
 }
+
+// GetGreeting looks up a greeting using Redis.
+// @Summary Get a cached greeting
+// @Tags hello
+// @Produce json
+// @Param id path int true "Greeting ID" minimum(1) example(1)
+// @Success 200 {object} response.Response[entity.Greeting] "Greeting found"
+// @Failure 400 {object} response.Response[any] "Invalid ID, greeting not found or internal error"
+// @Header all {string} X-Request-ID "Request ID"
+// @Router /goempty/v1/hello/cache/{id} [get]
+func (h *HelloController) GetGreeting(c *gin.Context) {
+	var uri struct {
+		ID int64 `uri:"id" binding:"gt=0"`
+	}
+	if err := c.ShouldBindUri(&uri); err != nil {
+		response.RespondError(c, entity.ErrInvalidArgument)
+		return
+	}
+	greeting, err := h.helloService.GetGreeting(c.Request.Context(), uri.ID)
+	if err != nil {
+		response.RespondError(c, err)
+		return
+	}
+	response.Success(c, greeting)
+}

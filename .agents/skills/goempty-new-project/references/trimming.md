@@ -20,7 +20,7 @@
 | MySQL | `pkg/db/` | MySQL 配置字段与全部环境 mysql 段、newMySQL、App mysql 字段与注入、Wire、驱动依赖、清理和数据库专属说明；包装类型按单库/双库规则处理 |
 | PostgreSQL | `pkg/postgres/` | Postgres 配置字段与全部环境 postgres 段、newPostgres、App postgres 字段与注入、Wire、驱动依赖、清理和数据库专属说明；与 MySQL 独立选择 |
 | MongoDB | `pkg/mongodb/` | MongoDB 配置与 YAML、provider、App 客户端与清理、Driver 依赖、专属建模与原子更新规则 |
-| Redis | `pkg/redis/` 的客户端和配置代码 | Redis 配置与各环境 YAML、`newRedis`、App 客户端与清理、go-redis 依赖和 Redis 专属说明；可独立于定时任务保留 |
+| Redis | `pkg/redis/` 的客户端和配置代码；`internal/repo/cache/` 与 `entity.Greeting` | Redis 配置与各环境 YAML、`newRedis`、App 客户端与清理、go-redis 依赖和 Redis 专属说明；可独立于定时任务保留 |
 | Kafka 生产者 | 完整 `pkg/kafka/` 生产代码；`internal/repo/publisher/hello.go`、`internal/service/hello_message.go`、消息 Entity 和 HelloService 发布依赖；有 HTTP 时包括发布 Handler 与 POST 示例路由 | config.Config.Kafka 与 kafka 段、newKafkaProducer、Wire、发布接口绑定与清理；不因 pkg 内包含消费者代码就增加消费配置、demo 或 App 消费者装配 |
 | Kafka 消费者 | 完整 `pkg/kafka/` 生产代码；`internal/consumer/hello.go`、消息 Entity、HelloService.LogGreeting、`internal/app/messaging.go` | config.Config.KafkaConsumer 与 kafka_consumer 段、Wire、消费者注册、App consumers 的启动、Done 等待和关闭；不增加生产配置、发布 demo 或发布路由 |
 | 定时任务 | `pkg/scheduler/`、`pkg/redis/locker.go`、`internal/job/hello.go`、jobs 注册、HelloService.Hello() 和无存储依赖的 HelloRepo | 调度装配、Wire、App 参数与启停、cron 和 `github.com/bsm/redislock` 依赖；调度锁连带 Redis，任务直接记录问候语，不引入事件总线或异步任务池，不留零任务调度器 |
@@ -34,6 +34,7 @@
 - Kafka 任意一侧启用，都完整保留或同步 `pkg/kafka` 的生产代码，包括 producer、consumer、config、event、handler；包内未被当前 App 使用的另一侧代码不是裁剪对象。两侧都不选时才移除整个包；测试和组件文档始终不复制。
 - `HelloService` 按所选 demo 保留字段、构造参数、接口和方法：helloRepo 随需要 Hello() 的示例保留，helloPublisher、HelloEventPublisher、PublishGreeting 及其 Wire 绑定随 HTTP 事件发布示例保留，helloMessagePublisher 与 PublishGreetingMessage 随生产者保留。删除无引用示例部分，不留空实现。
 - `internal/repo/db/hello.go` 是无存储依赖的问候示例，不属于 MySQL 连接封装；需要 Hello() 时即使没有任何存储也保留。
+- 保留 Redis 时保留 `cache.Cache`、`cache.Aside` 泛型结构体及其构造函数和方法、问候缓存实现和 `entity.Greeting`。仅 HTTP 与 Redis 同时启用时保留 `GET /hello/cache/:id`、Handler、Swagger、`internal/service/hello_cache.go`、HelloRepository 和 HelloRepo 的 GetGreeting、HelloService 的 helloCache 参数、字段和 `cache.NewAside(helloCache)` 初始化、Wire 中的 `cache.NewRedisHelloCache` 注册与接口绑定。复用共享 Redis 客户端，不连带数据库或定时任务。无 HTTP 时不为缓存示例增加入口或装配。未选 Redis 时移除缓存示例、`cache.Aside` 和对应接入说明，保留其他入口需要的 Hello()。
 - 消息与事件 Entity、LogGreeting 等共享示例按任一所选组件的调用关系保留，不因名称包含 event 就强制引入进程内事件总线。
 - HTTP 入口保留外部 HTTP 示例生产代码，不保留其 README；仅在启用 HTTP 时检查两条独立的 POST 示例。按事件总线选择保留或移除 /hello/event，按 Kafka 生产者选择保留或移除 /hello/message。同步处理对应 Handler、路由和 Swagger。
 - Swagger 保留实际接口注释、生成脚本、JSON/YAML 和生成命令，不保留 docs/swagger/README.md。basePath 与完整路径表示沿用源规范，替换项目身份后与运行路由一致；当前模板为 basePath `/`、paths 使用 `/goempty/v1/...`。
@@ -76,9 +77,9 @@
 
 1. 未给组件集合 → 列出可选项与依赖并询问，不写文件；列表不含分页、独立 Swagger 或迁移选项。
 2. 只选 HTTP → 公共基线、分页与 cursor、Hello 与外部 HTTP demo、健康端点、Swagger 注释/脚本/JSON/YAML/生成命令存在；无存储、Kafka、调度和发布接口，Wire/build/vet 通过。
-3. HTTP + MySQL + Redis → 单关系型数据库直接注入 *gorm.DB，无两种 Handle 包装；HTTP 配套 Swagger，配置、项目文档和 demo 一致；有 Redis 客户端和清理逻辑，无调度锁代码、Wire 绑定或 `bsm/redislock` 依赖。
+3. HTTP + MySQL + Redis → 单关系型数据库直接注入 *gorm.DB，无两种 Handle 包装；HTTP 配套 Swagger，配置、项目文档和 demo 一致；有 Redis 客户端、清理逻辑和问候缓存查询接口，无调度锁代码、Wire 绑定或 `bsm/redislock` 依赖。
 4. HTTP + PostgreSQL + Redis → 无 MySQL，newPostgres 与 newApp 直接使用 *gorm.DB，无包装类型，Postgres 清理完整。
-5. 仅定时任务或 MongoDB + 定时任务 → 连带 Redis，保留 HelloJob 和 HelloRepo，不引入事件总线、异步任务池或 Kafka；各环境 Redis 配置齐全，Wire 通过共享 Redis 客户端装配调度锁，生成后 build/vet 通过；无 HTTP、PORT、Swagger，分页和公共工具仍在，取消退出和清理完整。
+5. 仅定时任务或 MongoDB + 定时任务 → 连带 Redis，保留 HelloJob 和 HelloRepo，不引入事件总线、异步任务池或 Kafka；各环境 Redis 配置齐全，Wire 通过共享 Redis 客户端装配调度锁，生成后 build/vet 通过；保留 `cache.Aside` 和缓存实现，无缓存查询路由或缓存注入，无 HTTP、PORT、Swagger，分页和公共工具仍在，取消退出和清理完整。
 6. 只选 Kafka 消费者 → pkg/kafka 含完整生产者和消费者生产代码；只保留消费配置、消费 demo、App 消费启停，无生产配置、发布 demo、HTTP 与 Swagger。
 7. HTTP + Kafka 生产者 → pkg/kafka 仍包含消费者代码；有发布 demo、发布路由和 Swagger，无消费配置、消费 demo、App consumers 装配。
 8. 全部组件 → 双库分别以 mysqlHandle/postgresHandle 注入，Kafka 两侧装配与 demo 完整，HTTP 配套 Swagger，项目身份替换正确。
@@ -87,6 +88,6 @@
 
 11. 项目描述改写 → 已提供用途时，README 概览及其他项目文档中的相关描述与用户说明、实际组件一致；未提供用途时只介绍应用名、技术栈和已有能力，不虚构业务。两种情况均不将新项目描述为项目模板，不以简单名称替换作为验收；正常的“配置模板”等术语和通用开发规范不误删。
 
-12. HTTP + 进程内事件总线 → 连带异步任务池，POST /hello/event 经 Service 提交事件，订阅者收到问候。无 Kafka 发布接口、调度或 Redis 依赖。仅选择 HTTP 时两个 POST 接口均不存在。
+12. HTTP + 进程内事件总线 → 连带异步任务池，POST /hello/event 经 Service 提交事件，订阅者收到问候。无 Kafka 发布接口、调度或 Redis 依赖。仅选择 HTTP 时两个 POST 接口及缓存查询接口均不存在。
 
 上述为执行技能时的验收要求，不代表仅修改技能文本就已经生成并验证了这些项目。

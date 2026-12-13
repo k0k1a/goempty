@@ -43,6 +43,7 @@ func newHTTPHandler(deps *httpDependencies) *gin.Engine {
 		base.GET("/healthz", healthz)
 		base.GET("/readyz", readyz)
 		base.GET("/hello", helloController.Hello)
+		base.GET("/hello/cache/:id", helloController.GetGreeting)
 		base.POST("/hello/event", helloController.PublishEvent)
 		base.POST("/hello/message", helloController.PublishMessage)
 	}

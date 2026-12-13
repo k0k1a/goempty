@@ -9,6 +9,7 @@ package app
 import (
 	"context"
 	"goempty/config"
+	"goempty/internal/repo/cache"
 	"goempty/internal/repo/db"
 	"goempty/internal/repo/publisher"
 	"goempty/internal/service"
@@ -37,18 +38,20 @@ func initialize(ctx context.Context, cfg config.Config) (*App, func(), error) {
 		return nil, nil, err
 	}
 	helloPublisher := publisher.NewHelloPublisher(producer)
-	helloService := service.NewHelloService(helloRepo, bus, helloPublisher)
+	redisConfig := cfg.Redis
+	client, cleanup2, err := newRedis(ctx, redisConfig)
+	if err != nil {
+		cleanup()
+		return nil, nil, err
+	}
+	redisHelloCache := cache.NewRedisHelloCache(client)
+	helloService := service.NewHelloService(helloRepo, bus, helloPublisher, redisHelloCache)
 	appHttpDependencies := &httpDependencies{
 		HelloService: helloService,
 	}
 	server, err := newHTTPServer(httpserverConfig, appHttpDependencies)
 	if err != nil {
-		cleanup()
-		return nil, nil, err
-	}
-	redisConfig := cfg.Redis
-	client, cleanup2, err := newRedis(ctx, redisConfig)
-	if err != nil {
+		cleanup2()
 		cleanup()
 		return nil, nil, err
 	}
