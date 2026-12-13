@@ -205,6 +205,7 @@ MongoDB 的原子操作与事务同样由 Repo 封装。操作选择、失败语
 │   ├── golang.md                   # Go 开发规范
 │   ├── architecture.md             # 目录、分层依赖与事务边界
 │   ├── conventions.md              # 技术选型与项目约定
+│   ├── requirements/               # 存放开发需求文档，按需创建
 │   └── swagger/                    # Swagger 接口文档
 ├── scripts/
 │   └── generate-api-docs/          # Swagger 文档生成入口
