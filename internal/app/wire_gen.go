@@ -44,8 +44,8 @@ func initialize(ctx context.Context, cfg config.Config) (*App, func(), error) {
 		cleanup()
 		return nil, nil, err
 	}
-	redisHelloCache := cache.NewRedisHelloCache(client)
-	helloService := service.NewHelloService(helloRepo, bus, helloPublisher, redisHelloCache)
+	aside := cache.NewHelloCache(client)
+	helloService := service.NewHelloService(helloRepo, bus, helloPublisher, aside)
 	appHttpDependencies := &httpDependencies{
 		HelloService: helloService,
 	}

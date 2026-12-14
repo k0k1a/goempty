@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"goempty/internal/entity"
+	"goempty/internal/repo/cache"
 	"goempty/internal/repo/db"
 )
 
@@ -31,7 +32,7 @@ func (*greetingCacheStub) Delete(context.Context, int64) error { panic("unexpect
 
 func TestGetGreeting(t *testing.T) {
 	helloCache := &greetingCacheStub{values: map[int64]*entity.Greeting{}}
-	helloService := NewHelloService(db.NewHelloRepo(), nil, nil, helloCache)
+	helloService := NewHelloService(db.NewHelloRepo(), nil, nil, cache.NewAside(helloCache))
 	ctx := t.Context()
 	got, err := helloService.GetGreeting(ctx, 1)
 	if err != nil || got == nil || *got != (entity.Greeting{ID: 1, Message: "hello"}) {

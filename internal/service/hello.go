@@ -20,13 +20,13 @@ func NewHelloService(
 	helloRepo db.HelloRepository,
 	helloPublisher HelloEventPublisher,
 	helloMessagePublisher publisher.HelloMessagePublisher,
-	helloCache cache.HelloCache,
+	helloCache *cache.Aside[int64, *entity.Greeting],
 ) *HelloService {
 	return &HelloService{
 		helloRepo:             helloRepo,
 		helloPublisher:        helloPublisher,
 		helloMessagePublisher: helloMessagePublisher,
-		helloCache:            cache.NewAside(helloCache),
+		helloCache:            helloCache,
 	}
 }
 

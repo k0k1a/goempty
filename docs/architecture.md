@@ -114,7 +114,7 @@ Wire 将使用共享 Redis 客户端的 `*redis.Locker` 绑定到 `scheduler.Loc
 
 ## 缓存接入
 
-缓存接口与实现放在 `internal/repo/cache`，负责缓存访问、Key 构造、TTL 和序列化。Service 负责业务查询、回源逻辑和缓存失效策略。
+缓存接口与实现放在 `internal/repo/cache`，负责缓存访问、Key 构造、TTL 和序列化。使用 Cache-Aside 时，由缓存构造函数完成包装，Service 直接接收包装后的缓存，负责业务查询、回源逻辑和缓存失效策略。
 
 [缓存使用规范](conventions.md#缓存使用规范)
 

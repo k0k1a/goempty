@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"goempty/internal/entity"
+	"goempty/internal/repo/cache"
 	"goempty/internal/repo/db"
 	"goempty/internal/service"
 
@@ -235,7 +236,7 @@ func (missHelloCache) Set(context.Context, int64, *entity.Greeting) error { retu
 func (missHelloCache) Delete(context.Context, int64) error                { panic("unexpected deletion") }
 
 func TestHTTPGreetingCache(t *testing.T) {
-	handler := newHTTPHandler(&httpDependencies{HelloService: service.NewHelloService(db.NewHelloRepo(), nil, nil, missHelloCache{})})
+	handler := newHTTPHandler(&httpDependencies{HelloService: service.NewHelloService(db.NewHelloRepo(), nil, nil, cache.NewAside(missHelloCache{}))})
 	for _, tc := range []struct {
 		id           string
 		status, code int
