@@ -45,7 +45,9 @@ func initialize(ctx context.Context, cfg config.Config) (*App, func(), error) {
 		return nil, nil, err
 	}
 	aside := cache.NewHelloCache(client)
-	helloService := service.NewHelloService(helloRepo, bus, helloPublisher, aside)
+	batchAside := cache.NewHelloBatchCache(client)
+	asyncRefresh := cache.NewHelloRefreshCache(client, pool)
+	helloService := service.NewHelloService(helloRepo, bus, helloPublisher, aside, batchAside, asyncRefresh)
 	appHttpDependencies := &httpDependencies{
 		HelloService: helloService,
 	}

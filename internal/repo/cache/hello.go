@@ -21,22 +21,22 @@ type HelloCache struct {
 }
 
 func NewHelloCache(redisClient *redis.Client) *Aside[int64, *entity.Greeting] {
-	return NewAside(&HelloCache{
+	return NewAside[int64, *entity.Greeting](&HelloCache{
 		redisClient: redisClient,
 		prefix:      env.AppName() + ":" + env.Env(),
 	})
 }
 
-func (c *HelloCache) String() string {
-	return "greeting"
+func greetingKey(prefix string, id int64) string {
+	return fmt.Sprintf("%s:greeting:v1:%d", prefix, id)
 }
 
-func (c *HelloCache) getKey(id int64) string {
-	return fmt.Sprintf("%s:greeting:v1:%d", c.prefix, id)
+func (c *HelloCache) GetKey(id int64) string {
+	return greetingKey(c.prefix, id)
 }
 
 func (c *HelloCache) Get(ctx context.Context, id int64) (*entity.Greeting, bool, error) {
-	data, err := c.redisClient.Get(ctx, c.getKey(id)).Bytes()
+	data, err := c.redisClient.Get(ctx, c.GetKey(id)).Bytes()
 	if errors.Is(err, redis.Nil) {
 		return nil, false, nil
 	}
@@ -55,9 +55,9 @@ func (c *HelloCache) Set(ctx context.Context, id int64, greeting *entity.Greetin
 	if err != nil {
 		return err
 	}
-	return c.redisClient.Set(ctx, c.getKey(id), data, greetingTTL).Err()
+	return c.redisClient.Set(ctx, c.GetKey(id), data, greetingTTL).Err()
 }
 
 func (c *HelloCache) Delete(ctx context.Context, id int64) error {
-	return c.redisClient.Del(ctx, c.getKey(id)).Err()
+	return c.redisClient.Del(ctx, c.GetKey(id)).Err()
 }

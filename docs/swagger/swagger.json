@@ -64,6 +64,104 @@
                 }
             }
         },
+        "/goempty/v1/hello/cache/batch": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "hello"
+                ],
+                "summary": "Get cached greetings by ID",
+                "parameters": [
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "collectionFormat": "multi",
+                        "description": "Positive IDs, repeated as ids=1\u0026ids=2. Duplicates are merged.",
+                        "name": "ids",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Greetings by ID, missing IDs omitted",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response-map_int64_entity_Greeting"
+                        },
+                        "headers": {
+                            "X-Request-ID": {
+                                "type": "string",
+                                "description": "Request ID"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid IDs or internal error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response-any"
+                        },
+                        "headers": {
+                            "X-Request-ID": {
+                                "type": "string",
+                                "description": "Request ID"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/goempty/v1/hello/cache/refresh/{id}": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "hello"
+                ],
+                "summary": "Get a cached greeting with asynchronous refresh",
+                "parameters": [
+                    {
+                        "minimum": 1,
+                        "type": "integer",
+                        "example": 1,
+                        "description": "Greeting ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Greeting found",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response-entity_Greeting"
+                        },
+                        "headers": {
+                            "X-Request-ID": {
+                                "type": "string",
+                                "description": "Request ID"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid ID, greeting not found or internal error",
+                        "schema": {
+                            "$ref": "#/definitions/response.Response-any"
+                        },
+                        "headers": {
+                            "X-Request-ID": {
+                                "type": "string",
+                                "description": "Request ID"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/goempty/v1/hello/cache/{id}": {
             "get": {
                 "produces": [
@@ -255,6 +353,12 @@
                 }
             }
         },
+        "map_int64_entity.Greeting": {
+            "type": "object",
+            "additionalProperties": {
+                "$ref": "#/definitions/entity.Greeting"
+            }
+        },
         "response.Response-any": {
             "type": "object",
             "properties": {
@@ -312,6 +416,31 @@
                     "allOf": [
                         {
                             "$ref": "#/definitions/entity.HelloResponse"
+                        }
+                    ]
+                },
+                "message": {
+                    "description": "响应消息，成功时为 success，失败时为可公开的错误说明",
+                    "type": "string"
+                },
+                "request_id": {
+                    "description": "预留的可选请求 ID，当前不输出此字段；实际请求 ID 通过 X-Request-ID 响应头返回",
+                    "type": "string"
+                }
+            }
+        },
+        "response.Response-map_int64_entity_Greeting": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "description": "业务状态码，0 表示成功，非 0 表示失败；未知内部错误为 -1",
+                    "type": "integer"
+                },
+                "data": {
+                    "description": "接口业务数据；失败时为 null",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/map_int64_entity.Greeting"
                         }
                     ]
                 },

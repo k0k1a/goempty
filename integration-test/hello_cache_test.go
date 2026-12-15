@@ -40,7 +40,7 @@ func TestRedisHelloCache(t *testing.T) {
 	defer client.Close()
 	key := os.Getenv("APP_NAME") + ":integration:greeting:v1:1"
 	helloCache := cache.NewHelloCache(client)
-	helloService := service.NewHelloService(db.NewHelloRepo(), nil, nil, helloCache)
+	helloService := service.NewHelloService(db.NewHelloRepo(), nil, nil, helloCache, nil, nil)
 	defer func() {
 		if err := client.Del(ctx, key).Err(); err != nil {
 			t.Error(err)

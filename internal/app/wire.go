@@ -31,6 +31,8 @@ func initialize(ctx context.Context, cfg config.Config) (*App, func(), error) {
 		newKafkaProducer,
 		db.NewHelloRepo,
 		cache.NewHelloCache,
+		cache.NewHelloBatchCache,
+		cache.NewHelloRefreshCache,
 		publisher.NewHelloPublisher,
 		wire.Bind(new(db.HelloRepository), new(*db.HelloRepo)),
 		wire.Bind(new(service.HelloEventPublisher), new(*event.Bus)),

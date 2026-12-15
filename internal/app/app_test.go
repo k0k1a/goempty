@@ -366,7 +366,7 @@ func newHTTPTestApp(cfg config.Config) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	helloService := service.NewHelloService(db.NewHelloRepo(), events, unexpectedHelloMessagePublisher{}, nil)
+	helloService := service.NewHelloService(db.NewHelloRepo(), events, unexpectedHelloMessagePublisher{}, nil, nil, nil)
 	server, err := newHTTPServer(cfg.HTTP, &httpDependencies{HelloService: helloService})
 	if err != nil {
 		return nil, err
@@ -523,7 +523,7 @@ func (unexpectedHelloMessagePublisher) PublishGreeting(context.Context, entity.H
 }
 
 func newTestHelloService(repo db.HelloRepository) *service.HelloService {
-	return service.NewHelloService(repo, unexpectedHelloPublisher{}, unexpectedHelloMessagePublisher{}, nil)
+	return service.NewHelloService(repo, unexpectedHelloPublisher{}, unexpectedHelloMessagePublisher{}, nil, nil, nil)
 }
 
 type countingHelloRepo struct {
@@ -559,7 +559,7 @@ func TestHTTPHelloEventFlow(t *testing.T) {
 		}
 	})
 
-	helloService := service.NewHelloService(db.NewHelloRepo(), a.eventBus, unexpectedHelloMessagePublisher{}, nil)
+	helloService := service.NewHelloService(db.NewHelloRepo(), a.eventBus, unexpectedHelloMessagePublisher{}, nil, nil, nil)
 	if err := a.scheduler.Register(job.NewHelloJob(helloService)); err == nil {
 		t.Fatal("Hello Job was not registered during assembly")
 	}

@@ -1,6 +1,8 @@
 package controller
 
 import (
+	"context"
+
 	"goempty/internal/controller/response"
 	"goempty/internal/entity"
 	"goempty/internal/service"
@@ -79,6 +81,48 @@ func (h *HelloController) PublishMessage(c *gin.Context) {
 // @Header all {string} X-Request-ID "Request ID"
 // @Router /goempty/v1/hello/cache/{id} [get]
 func (h *HelloController) GetGreeting(c *gin.Context) {
+	respondGreeting(c, h.helloService.GetGreeting)
+}
+
+// GetGreetings returns cached greetings indexed by ID, omitting missing rows.
+// @Summary Get cached greetings by ID
+// @Tags hello
+// @Produce json
+// @Param ids query []int true "Positive IDs, repeated as ids=1&ids=2. Duplicates are merged." collectionFormat(multi)
+// @Success 200 {object} response.Response[map[int64]entity.Greeting] "Greetings by ID, missing IDs omitted"
+// @Failure 400 {object} response.Response[any] "Invalid IDs or internal error"
+// @Header all {string} X-Request-ID "Request ID"
+// @Router /goempty/v1/hello/cache/batch [get]
+func (h *HelloController) GetGreetings(c *gin.Context) {
+	var query struct {
+		IDs []int64 `form:"ids" binding:"min=1,dive,gt=0"`
+	}
+	if err := c.ShouldBindQuery(&query); err != nil {
+		response.RespondError(c, entity.ErrInvalidArgument)
+		return
+	}
+	greetings, err := h.helloService.GetGreetings(c.Request.Context(), query.IDs)
+	if err != nil {
+		response.RespondError(c, err)
+		return
+	}
+	response.Success(c, greetings)
+}
+
+// GetGreetingWithRefresh returns a greeting and refreshes stale hits in the background.
+// @Summary Get a cached greeting with asynchronous refresh
+// @Tags hello
+// @Produce json
+// @Param id path int true "Greeting ID" minimum(1) example(1)
+// @Success 200 {object} response.Response[entity.Greeting] "Greeting found"
+// @Failure 400 {object} response.Response[any] "Invalid ID, greeting not found or internal error"
+// @Header all {string} X-Request-ID "Request ID"
+// @Router /goempty/v1/hello/cache/refresh/{id} [get]
+func (h *HelloController) GetGreetingWithRefresh(c *gin.Context) {
+	respondGreeting(c, h.helloService.GetGreetingWithRefresh)
+}
+
+func respondGreeting(c *gin.Context, get func(context.Context, int64) (*entity.Greeting, error)) {
 	var uri struct {
 		ID int64 `uri:"id" binding:"gt=0"`
 	}
@@ -86,7 +130,7 @@ func (h *HelloController) GetGreeting(c *gin.Context) {
 		response.RespondError(c, entity.ErrInvalidArgument)
 		return
 	}
-	greeting, err := h.helloService.GetGreeting(c.Request.Context(), uri.ID)
+	greeting, err := get(c.Request.Context(), uri.ID)
 	if err != nil {
 		response.RespondError(c, err)
 		return

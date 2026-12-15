@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"strconv"
 	"testing"
 
 	"goempty/internal/entity"
@@ -15,7 +16,7 @@ type greetingCacheStub struct {
 	writes int
 }
 
-func (*greetingCacheStub) String() string { return "greeting" }
+func (*greetingCacheStub) GetKey(id int64) string { return "greeting:" + strconv.FormatInt(id, 10) }
 
 func (c *greetingCacheStub) Get(_ context.Context, id int64) (*entity.Greeting, bool, error) {
 	greeting, hit := c.values[id]
@@ -32,7 +33,7 @@ func (*greetingCacheStub) Delete(context.Context, int64) error { panic("unexpect
 
 func TestGetGreeting(t *testing.T) {
 	helloCache := &greetingCacheStub{values: map[int64]*entity.Greeting{}}
-	helloService := NewHelloService(db.NewHelloRepo(), nil, nil, cache.NewAside(helloCache))
+	helloService := NewHelloService(db.NewHelloRepo(), nil, nil, cache.NewAside(helloCache), nil, nil)
 	ctx := t.Context()
 	got, err := helloService.GetGreeting(ctx, 1)
 	if err != nil || got == nil || *got != (entity.Greeting{ID: 1, Message: "hello"}) {

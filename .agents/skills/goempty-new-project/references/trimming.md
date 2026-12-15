@@ -34,8 +34,8 @@
 - Kafka 任意一侧启用，都完整保留或同步 `pkg/kafka` 的生产代码，包括 producer、consumer、config、event、handler；包内未被当前 App 使用的另一侧代码不是裁剪对象。两侧都不选时才移除整个包；测试和组件文档始终不复制。
 - `HelloService` 按所选 demo 保留字段、构造参数、接口和方法：helloRepo 随需要 Hello() 的示例保留，helloPublisher、HelloEventPublisher、PublishGreeting 及其 Wire 绑定随 HTTP 事件发布示例保留，helloMessagePublisher 与 PublishGreetingMessage 随生产者保留。删除无引用示例部分，不留空实现。
 - `internal/repo/db/hello.go` 是无存储依赖的问候示例，不属于 MySQL 连接封装；需要 Hello() 时即使没有任何存储也保留。
-- 启用 Redis 时保留 `cache.Cache` 接口、`cache.Aside`、`cache.NewAside`、`cache.HelloCache`、`cache.NewHelloCache` 和 `entity.Greeting`。未启用 Redis 时移除缓存示例、通用缓存组件和对应接入说明，保留其他入口需要的 Hello()。
-- 仅 HTTP 与 Redis 同时启用时保留 `GET /hello/cache/:id`、Handler、Swagger、`internal/service/hello_cache.go`、HelloRepository 和 HelloRepo 的 GetGreeting，以及 HelloService 的 `helloCache` 参数、字段和赋值。Wire 注册 `cache.NewHelloCache`，复用共享 Redis 客户端，将返回的 `*cache.Aside[int64, *entity.Greeting]` 直接注入 HelloService，无需额外绑定缓存接口。该示例不引入数据库或定时任务。
+- 启用 Redis 时保留通用缓存组件及单条、批量问候缓存示例。异步刷新依赖共享任务池，未启用任务池时移除异步刷新实现、示例及专属依赖和说明。未启用 Redis 时移除缓存组件、示例及对应接入说明。
+- 仅 HTTP 与 Redis 同时启用时保留缓存查询路由、Handler、Swagger、Service 和 Repo 中的查询方法及对应的 Wire 装配。Wire 按启用的缓存模式将包装后的缓存注入 HelloService。各模式复用共享 Redis 客户端，异步刷新复用共享任务池。
 - 消息与事件 Entity、LogGreeting 等共享示例按任一所选组件的调用关系保留，不因名称包含 event 就强制引入进程内事件总线。
 - HTTP 入口保留外部 HTTP 示例生产代码，不保留其 README；仅在启用 HTTP 时检查两条独立的 POST 示例。按事件总线选择保留或移除 /hello/event，按 Kafka 生产者选择保留或移除 /hello/message。同步处理对应 Handler、路由和 Swagger。
 - Swagger 保留实际接口注释、生成脚本、JSON/YAML 和生成命令，不保留 docs/swagger/README.md。basePath 与完整路径表示沿用源规范，替换项目身份后与运行路由一致；当前模板为 basePath `/`、paths 使用 `/goempty/v1/...`。

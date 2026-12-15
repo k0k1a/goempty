@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -27,6 +28,10 @@ func (r helloRepoStub) Hello() string {
 
 func (r helloRepoStub) GetGreeting(context.Context, int64) (*entity.Greeting, error) {
 	panic("unexpected greeting lookup")
+}
+
+func (r helloRepoStub) GetGreetings(context.Context, []int64) (map[int64]*entity.Greeting, error) {
+	panic("unexpected batch greeting lookup")
 }
 
 func TestHTTPHelloRoute(t *testing.T) {
@@ -82,7 +87,7 @@ func (p *helloMessagePublisherStub) PublishGreeting(_ context.Context, message e
 func TestHTTPHelloMessageRoute(t *testing.T) {
 	publisher := &helloMessagePublisherStub{}
 	handler := newHTTPHandler(&httpDependencies{
-		HelloService: service.NewHelloService(helloRepoStub{message: "repo greeting"}, unexpectedHelloPublisher{}, publisher, nil),
+		HelloService: service.NewHelloService(helloRepoStub{message: "repo greeting"}, unexpectedHelloPublisher{}, publisher, nil, nil, nil),
 	})
 	post := func(body string) *httptest.ResponseRecorder {
 		recorder := httptest.NewRecorder()
@@ -227,7 +232,7 @@ func TestHTTPRequestID(t *testing.T) {
 
 type missHelloCache struct{}
 
-func (missHelloCache) String() string { return "greeting" }
+func (missHelloCache) GetKey(id int64) string { return "greeting:" + strconv.FormatInt(id, 10) }
 
 func (missHelloCache) Get(context.Context, int64) (*entity.Greeting, bool, error) {
 	return nil, false, nil
@@ -236,7 +241,7 @@ func (missHelloCache) Set(context.Context, int64, *entity.Greeting) error { retu
 func (missHelloCache) Delete(context.Context, int64) error                { panic("unexpected deletion") }
 
 func TestHTTPGreetingCache(t *testing.T) {
-	handler := newHTTPHandler(&httpDependencies{HelloService: service.NewHelloService(db.NewHelloRepo(), nil, nil, cache.NewAside(missHelloCache{}))})
+	handler := newHTTPHandler(&httpDependencies{HelloService: service.NewHelloService(db.NewHelloRepo(), nil, nil, cache.NewAside(missHelloCache{}), nil, nil)})
 	for _, tc := range []struct {
 		id           string
 		status, code int

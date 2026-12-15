@@ -13,6 +13,8 @@ type HelloService struct {
 	helloPublisher        HelloEventPublisher
 	helloMessagePublisher publisher.HelloMessagePublisher
 	helloCache            *cache.Aside[int64, *entity.Greeting]
+	helloBatchCache       *cache.BatchAside[int64, *entity.Greeting]
+	helloRefreshCache     *cache.AsyncRefresh[int64, *entity.Greeting]
 }
 
 // NewHelloService creates a service with its repository, cache and publishers.
@@ -21,12 +23,16 @@ func NewHelloService(
 	helloPublisher HelloEventPublisher,
 	helloMessagePublisher publisher.HelloMessagePublisher,
 	helloCache *cache.Aside[int64, *entity.Greeting],
+	helloBatchCache *cache.BatchAside[int64, *entity.Greeting],
+	helloRefreshCache *cache.AsyncRefresh[int64, *entity.Greeting],
 ) *HelloService {
 	return &HelloService{
 		helloRepo:             helloRepo,
 		helloPublisher:        helloPublisher,
 		helloMessagePublisher: helloMessagePublisher,
 		helloCache:            helloCache,
+		helloBatchCache:       helloBatchCache,
+		helloRefreshCache:     helloRefreshCache,
 	}
 }
 
