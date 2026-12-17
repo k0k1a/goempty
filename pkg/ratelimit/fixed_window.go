@@ -24,5 +24,11 @@ func (w FixedWindow) build() (rule, error) {
 	if w.Limit <= 0 || w.Window < time.Millisecond {
 		return rule{}, errors.New("ratelimit: invalid fixed window configuration")
 	}
-	return staticRule("fixed_window", fixedWindowScript, w.Limit, w.Window.Milliseconds(), w.Offset.Milliseconds()), nil
+	return rule{
+		algorithm: "fixed_window",
+		script:    fixedWindowScript,
+		args: func() []any {
+			return []any{w.Limit, w.Window.Milliseconds(), w.Offset.Milliseconds()}
+		},
+	}, nil
 }

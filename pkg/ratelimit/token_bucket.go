@@ -25,5 +25,11 @@ func (b TokenBucket) build() (rule, error) {
 	}
 	// Scale tokens by the period in milliseconds to preserve fractional refills.
 	unitsPerToken := b.Period.Milliseconds()
-	return staticRule("token_bucket", tokenBucketScript, b.Rate, unitsPerToken, b.Burst*unitsPerToken), nil
+	return rule{
+		algorithm: "token_bucket",
+		script:    tokenBucketScript,
+		args: func() []any {
+			return []any{b.Rate, unitsPerToken, b.Burst * unitsPerToken}
+		},
+	}, nil
 }

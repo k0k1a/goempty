@@ -71,11 +71,3 @@ type rule struct {
 	script    *redis.Script
 	args      func() []any
 }
-
-func staticRule(algorithm string, script *redis.Script, args ...any) rule {
-	return rule{
-		algorithm: algorithm,
-		script:    script,
-		args:      func() []any { return args },
-	}
-}
