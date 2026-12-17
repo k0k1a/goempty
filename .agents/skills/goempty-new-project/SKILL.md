@@ -14,7 +14,7 @@ description: 从当前 goempty Go/Gin 模板按所选组件创建新项目，定
 - 公共开发基线默认保留：运行骨架、分页、通用工具、公共业务错误、通用开发规范，以及 lo、cast 等统一选型；不能因暂时无调用就删除。
 - 只允许裁剪[可选组件与依赖](references/trimming.md#可选组件与依赖)中明确列出的组件。
 - 所选组件的实现、demo、配置、装配、生命周期和适用的项目文档一起保留；demo 不是独立开关。共享示例按剩余调用关系裁剪，公共基线不按引用裁剪。
-- HTTP 与 Swagger 配套保留、配套裁剪；不提供单独的 Swagger 选项。
+- HTTP 配套 Swagger 和 Apifox，按共享边界一起保留或裁剪。
 - Kafka 任意一侧选中，都保留完整 `pkg/kafka` 生产代码；配置、demo 和 App 装配只启用所选侧，两侧都不选才删除整个包。
 - MySQL、PostgreSQL 只选一种时，provider 和注入点直接使用 `*gorm.DB`，移除 `mysqlHandle`、`postgresHandle`；两种都选时才保留包装类型，完整保留清理行为。
 - 不保留 `_test.go`、`integration-test/`、仅供测试使用的资源和组件文档；按[共享规则](references/trimming.md)保留入口文档和 `docs/` 下的开发规范，按组件选择调整相关内容。
@@ -43,6 +43,16 @@ description: 从当前 goempty Go/Gin 模板按所选组件创建新项目，定
 
    按 [派生项目的文档维护](references/trimming.md#派生项目的文档维护) 改写目标 `AGENTS.md` 现有的「文档维护」章节，沿用章节位置，移除模板专用 skill 提示。
 6. **生成与验证**：按目标 README 运行 Wire 生成，不手改 wire_gen.go；保留 HTTP 时生成 Swagger，注释与产物只含实际接口。依赖变化时运行 go mod tidy，不主动升级，不用空白导入强留 lo、cast 等未引用依赖，统一选型规范仍保留。生成失败保留真实错误，不伪造产物。
+
+## HTTP 项目的 Apifox 绑定
+
+仅在选择 HTTP 时执行。默认团队为「金属狗-liys」（`4838323`），本次指定的团队优先。第 1 步将团队、同名 HTTP 项目的创建及本地绑定纳入创建范围。使用 `apifox-cli`，以本机命令帮助为准。
+
+1. 复制前用 `apifox auth status` 检查登录，执行 `apifox project list --team <团队ID>` 核对同名项目。查询失败时不能按空列表处理。遇到同名项目先确认是否复用及具体 ID，不按名称自动绑定。
+2. 本地项目验证通过后，若未指定复用，重新核对同名项目，再执行 `apifox project create --team <团队ID> --name "<应用名>" --type HTTP`。不添加示例数据，不执行 `make docs-sync`。
+3. 用 `apifox project get <项目ID>` 和团队项目列表核实 ID、名称及归属。在目标 `.apifox/settings.json` 写入数值型 `projectId`。新项目使用默认模块，省略 `moduleId`。复用项目时核对目标模块，非默认模块须写入对应的数值型 `moduleId`。回读确认后报告团队、项目和目标模块。
+
+创建结果不明或绑定失败时，保留本地成果，报告已知 ID 和未完成步骤。重试只继续绑定流程，先核对已有项目，不重新复制目录或盲目重建。
 
 ## 验证与交付
 

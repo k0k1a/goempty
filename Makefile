@@ -10,7 +10,7 @@ SHELL := /bin/sh
 export GOPROXY
 .DEFAULT_GOAL := help
 
-.PHONY: help run build fmt test vet check test-integration wire docs
+.PHONY: help run build fmt test vet check test-integration wire docs docs-sync
 
 help:
 	@printf '%s\n' \
@@ -22,7 +22,8 @@ help:
 	  'make check             Run tests, vet and build in order' \
 	  'make test-integration  Run service tests (requires isolated services)' \
 	  'make wire              Generate Wire code using Wire v0.7.0' \
-	  'make docs              Generate Swagger documentation'
+	  'make docs              Generate Swagger documentation' \
+	  'make docs-sync         Generate Swagger docs and update the bound Apifox project'
 
 run:
 	go run ./cmd/app
@@ -53,3 +54,10 @@ wire:
 
 docs:
 	go run ./scripts/generate-api-docs
+
+docs-sync: docs
+	@project=$$(node -p "require('./.apifox/settings.json').projectId || process.exit(1)") && \
+	module=$$(node -p "const {moduleId = 'default'} = require('./.apifox/settings.json'); moduleId || process.exit(1)") && \
+	title=$$(node -p "require('./docs/swagger/swagger.json').info.title || process.exit(1)") && \
+	apifox import --project "$$project" --format openapi --file docs/swagger/swagger.json \
+		--module-map "$$title=$$module" --overwrite-mode overwrite

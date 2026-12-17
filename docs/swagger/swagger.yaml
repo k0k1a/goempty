@@ -3,15 +3,18 @@ definitions:
   entity.Greeting:
     properties:
       id:
+        description: 问候记录 ID
         example: 1
         type: integer
       message:
+        description: 问候内容
         example: hello
         type: string
     type: object
   entity.HelloGreetingMessage:
     properties:
       message:
+        description: 待发布的问候内容
         type: string
     required:
     - message
@@ -19,6 +22,7 @@ definitions:
   entity.HelloResponse:
     properties:
       message:
+        description: 返回的问候内容
         example: hello
         type: string
     type: object

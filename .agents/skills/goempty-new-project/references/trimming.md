@@ -39,6 +39,7 @@
 - 消息与事件 Entity、LogGreeting 等共享示例按任一所选组件的调用关系保留，不因名称包含 event 就强制引入进程内事件总线。
 - HTTP 入口保留外部 HTTP 示例生产代码，不保留其 README；仅在启用 HTTP 时检查两条独立的 POST 示例。按事件总线选择保留或移除 /hello/event，按 Kafka 生产者选择保留或移除 /hello/message。同步处理对应 Handler、路由和 Swagger。
 - Swagger 保留实际接口注释、生成脚本、JSON/YAML 和生成命令，不保留 docs/swagger/README.md。basePath 与完整路径表示沿用源规范，替换项目身份后与运行路由一致；当前模板为 basePath `/`、paths 使用 `/goempty/v1/...`。
+- Apifox 随 HTTP 裁剪，涉及 `.apifox/.gitignore`、Makefile 的 `docs-sync` 目标及帮助、项目文档和验证规则。创建时不复制源项目的绑定或私有文件，按[绑定流程](../SKILL.md#http-项目的-apifox-绑定)生成目标配置。无 HTTP 时不调用 Apifox。
 
 ## 装配与生命周期
 
@@ -90,5 +91,7 @@
 11. 项目描述改写 → 已提供用途时，README 概览及其他项目文档中的相关描述与用户说明、实际组件一致；未提供用途时只介绍应用名、技术栈和已有能力，不虚构业务。两种情况均不将新项目描述为项目模板，不以简单名称替换作为验收；正常的“配置模板”等术语和通用开发规范不误删。
 
 12. HTTP + 进程内事件总线 → 连带异步任务池，POST /hello/event 经 Service 提交事件，订阅者收到问候。无 Kafka 发布接口、调度或 Redis 依赖。仅选择 HTTP 时两个 POST 接口及缓存查询接口均不存在。
+
+13. 新建 HTTP 项目 → 绑定的 ID 与指定团队中的目标一致，初始化只生成本地文档。同名项目未经确认不复用，绑定中断后重试不重复创建。无 HTTP 时无 Apifox 文件、命令或文档入口。
 
 上述为执行技能时的验收要求，不代表仅修改技能文本就已经生成并验证了这些项目。

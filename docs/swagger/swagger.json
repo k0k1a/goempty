@@ -324,10 +324,12 @@
             "type": "object",
             "properties": {
                 "id": {
+                    "description": "问候记录 ID",
                     "type": "integer",
                     "example": 1
                 },
                 "message": {
+                    "description": "问候内容",
                     "type": "string",
                     "example": "hello"
                 }
@@ -340,6 +342,7 @@
             ],
             "properties": {
                 "message": {
+                    "description": "待发布的问候内容",
                     "type": "string"
                 }
             }
@@ -348,6 +351,7 @@
             "type": "object",
             "properties": {
                 "message": {
+                    "description": "返回的问候内容",
                     "type": "string",
                     "example": "hello"
                 }

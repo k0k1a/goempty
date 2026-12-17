@@ -13,7 +13,8 @@
 | 输入、结果、数据库对象及跨层复用 | [对象与复用](docs/architecture.md#对象与复用) |
 | 校验职责与调用契约 | [校验与调用契约](docs/conventions.md#校验与调用契约) |
 | Context 传递、取消与超时 | [Context](docs/golang.md#context) |
-| HTTP 入口 | [HTTP](docs/architecture.md#http)。接口或 Swagger 注释变更时，另读 [Swagger 文档生成](README.md#swagger-文档生成) |
+| HTTP 入口 | [HTTP](docs/architecture.md#http) |
+| HTTP 接口变更、请求响应结构、Swagger 注释或 Apifox 同步 | [HTTP 接口文档](docs/conventions.md#http-接口文档)、[Swagger 文档生成](README.md#swagger-文档生成) |
 | MQ 入口 | [消息消费与发布](docs/architecture.md#消息消费与发布) |
 | Kafka 消费与重试 | [Kafka 消费](docs/conventions.md#kafka-消费) |
 | 进程内事件或直接提交异步任务 | [入口与装配](docs/architecture.md#进程内异步任务与事件)、[提交与执行约定](docs/conventions.md#进程内异步任务与事件) |

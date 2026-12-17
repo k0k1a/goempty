@@ -87,7 +87,8 @@ Linux / macOS 安装 GNU Make 后，可在项目根目录使用以下命令；�
 | `make check` | 顺序执行测试、vet 和全包构建，失败即停止 |
 | `make test-integration` | 不使用测试缓存，运行应用组装和真实服务测试 |
 | `make wire` | 使用 Wire v0.7.0 生成依赖组装代码 |
-| `make docs` | 使用现有脚本生成 Swagger 文档 |
+| `make docs` | 生成 Swagger 文档 |
+| `make docs-sync` | 生成 Swagger 文档并同步至 Apifox |
 
 例如 `ENV=test PORT=8081 make run`。普通构建不会自动生成 Wire 或 Swagger 文件；生成命令可能下载工具及其依赖，执行后需检查生成差异。
 
@@ -135,4 +136,6 @@ make wire
 
 ### Swagger 文档生成
 
-HTTP 接口或 Swagger 注释变更后，运行 `make docs`（等同于 `go run ./scripts/generate-api-docs`），更新 `docs/swagger/` 下的 JSON 和 YAML。Swagger 的 `@BasePath` 固定为 `/`，`@Router` 写与实际路由一致的完整路径和方法。
+运行 `make docs` 更新 `docs/swagger/` 下的 JSON 和 YAML，需要同步至 Apifox 时运行 `make docs-sync`。
+
+接口注释维护要求见 [HTTP 接口文档](docs/conventions.md#http-接口文档)。

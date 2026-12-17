@@ -9,5 +9,5 @@ const HelloGreetingMQ = "hello.greeting"
 // HelloGreetingMessage is the data payload of HelloGreetingMQ messages and the
 // body of the hello message publishing endpoint.
 type HelloGreetingMessage struct {
-	Message string `json:"message" binding:"required"`
+	Message string `json:"message" binding:"required"` // 待发布的问候内容
 }
