@@ -7,9 +7,7 @@ import (
 )
 
 func TestHTTPHealthEndpoints(t *testing.T) {
-	handler := newHTTPHandler(&httpDependencies{
-		HelloService: newTestHelloService(helloRepoStub{message: "hello"}),
-	})
+	handler := newTestHTTPHandler(t, newTestHelloService(helloRepoStub{message: "hello"}))
 	for _, path := range []string{"/goempty/v1/healthz", "/goempty/v1/readyz"} {
 		t.Run(path, func(t *testing.T) {
 			request := httptest.NewRequest(http.MethodGet, path, nil)

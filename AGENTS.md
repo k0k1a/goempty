@@ -30,6 +30,7 @@
 | 组件启动、关闭或资源释放 | [生命周期](docs/conventions.md#生命周期) |
 | MongoDB 建模或原子更新 | [事务职责](docs/architecture.md#事务职责)、[MongoDB 原子性](docs/conventions.md#mongodb-原子性) |
 | 数据库结构变更或迁移脚本 | [数据库变更](docs/conventions.md#数据库变更) |
+| 分布式限流 | [装配与依赖](docs/architecture.md#分布式限流)、[规则与故障处理](docs/conventions.md#分布式限流) |
 | 缓存 | [缓存接入](docs/architecture.md#缓存接入)、[缓存使用规范](docs/conventions.md#缓存使用规范) |
 | 定时任务与分布式锁 | 新增任务或调整 Redis Locker 装配，读 [任务入口与装配](docs/architecture.md#定时任务)。调整租约、超时或跳过行为，读 [调度约定](docs/conventions.md#定时任务) |
 | 文件定位或测试放置 | [目录结构](docs/architecture.md#目录结构)、[测试放置](docs/architecture.md#测试放置) |

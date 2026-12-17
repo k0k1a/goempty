@@ -367,7 +367,7 @@ func newHTTPTestApp(cfg config.Config) (*App, error) {
 		return nil, err
 	}
 	helloService := service.NewHelloService(db.NewHelloRepo(), events, unexpectedHelloMessagePublisher{}, nil, nil, nil)
-	server, err := newHTTPServer(cfg.HTTP, &httpDependencies{HelloService: helloService})
+	server, err := newHTTPServer(cfg.HTTP, &httpDependencies{HelloService: helloService, LimiterFactory: testLimiterFactory})
 	if err != nil {
 		return nil, err
 	}
@@ -567,7 +567,7 @@ func TestHTTPHelloEventFlow(t *testing.T) {
 		t.Fatalf("Hello event controller registration = %v", err)
 	}
 
-	handler := newHTTPHandler(&httpDependencies{HelloService: helloService})
+	handler := newTestHTTPHandler(t, helloService)
 	post := func(status, code int) {
 		t.Helper()
 		recorder := httptest.NewRecorder()

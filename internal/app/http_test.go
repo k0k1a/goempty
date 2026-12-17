@@ -14,9 +14,84 @@ import (
 	"goempty/internal/repo/cache"
 	"goempty/internal/repo/db"
 	"goempty/internal/service"
+	"goempty/pkg/httpserver"
+	"goempty/pkg/ratelimit"
 
 	"github.com/gin-gonic/gin"
+	"github.com/redis/go-redis/v9"
 )
+
+// Intercept Redis scripts so HTTP tests exercise the real factory without a server.
+type scriptResult func(key string) int64
+
+func (scriptResult) DialHook(next redis.DialHook) redis.DialHook { return next }
+func (scriptResult) ProcessPipelineHook(next redis.ProcessPipelineHook) redis.ProcessPipelineHook {
+	return next
+}
+func (result scriptResult) ProcessHook(next redis.ProcessHook) redis.ProcessHook {
+	return func(ctx context.Context, cmd redis.Cmder) error {
+		if cmd.Name() != "evalsha" && cmd.Name() != "eval" {
+			return errors.New("unexpected Redis command: " + cmd.Name())
+		}
+		cmd.(*redis.Cmd).SetVal(result(cmd.Args()[3].(string)))
+		return nil
+	}
+}
+
+var testLimiterFactory *ratelimit.Factory
+
+func TestMain(m *testing.M) {
+	client := redis.NewClient(&redis.Options{})
+	defer client.Close()
+	client.AddHook(scriptResult(func(string) int64 { return 1 }))
+	factory, err := ratelimit.NewFactory(client)
+	if err != nil {
+		panic(err)
+	}
+	testLimiterFactory = factory
+	m.Run()
+}
+
+func newTestHTTPHandler(t *testing.T, helloService *service.HelloService) *gin.Engine {
+	t.Helper()
+	return newHTTPHandler(&httpDependencies{HelloService: helloService, LimiterFactory: testLimiterFactory})
+}
+
+func TestHTTPServerRateLimitAssembly(t *testing.T) {
+	_, err := newHTTPServer(httpserver.Config{Addr: "127.0.0.1:0"}, &httpDependencies{
+		HelloService:   newTestHelloService(helloRepoStub{message: "hello"}),
+		LimiterFactory: testLimiterFactory,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestHTTPHelloRateLimit(t *testing.T) {
+	client := redis.NewClient(&redis.Options{})
+	t.Cleanup(func() { client.Close() })
+	var key string
+	client.AddHook(scriptResult(func(k string) int64 {
+		key = k
+		return 0
+	}))
+	factory, err := ratelimit.NewFactory(client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := newHTTPHandler(&httpDependencies{LimiterFactory: factory})
+	req := httptest.NewRequest(http.MethodGet, "/goempty/v1/hello", nil)
+	req.Header.Set("X-Forwarded-For", "203.0.113.1")
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if !strings.HasSuffix(key, ":ratelimit:v1:token_bucket:hello:ip:192.0.2.1") {
+		t.Fatalf("key = %q", key)
+	}
+	var body struct{ Code int }
+	if rec.Code != http.StatusBadRequest || json.Unmarshal(rec.Body.Bytes(), &body) != nil || body.Code != 100007 || rec.Header().Get("X-Request-ID") == "" {
+		t.Fatalf("response = %d %v %s", rec.Code, rec.Header(), rec.Body)
+	}
+}
 
 type helloRepoStub struct {
 	message string
@@ -36,9 +111,7 @@ func (r helloRepoStub) GetGreetings(context.Context, []int64) (map[int64]*entity
 
 func TestHTTPHelloRoute(t *testing.T) {
 	// A distinct greeting verifies that the response comes through the injected repository.
-	handler := newHTTPHandler(&httpDependencies{
-		HelloService: newTestHelloService(helloRepoStub{message: "from repository"}),
-	})
+	handler := newTestHTTPHandler(t, newTestHelloService(helloRepoStub{message: "from repository"}))
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/goempty/v1/hello", nil))
 	if response.Code != http.StatusOK {
@@ -86,9 +159,7 @@ func (p *helloMessagePublisherStub) PublishGreeting(_ context.Context, message e
 
 func TestHTTPHelloMessageRoute(t *testing.T) {
 	publisher := &helloMessagePublisherStub{}
-	handler := newHTTPHandler(&httpDependencies{
-		HelloService: service.NewHelloService(helloRepoStub{message: "repo greeting"}, unexpectedHelloPublisher{}, publisher, nil, nil, nil),
-	})
+	handler := newTestHTTPHandler(t, service.NewHelloService(helloRepoStub{message: "repo greeting"}, unexpectedHelloPublisher{}, publisher, nil, nil, nil))
 	post := func(body string) *httptest.ResponseRecorder {
 		recorder := httptest.NewRecorder()
 		handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, "/goempty/v1/hello/message", strings.NewReader(body)))
@@ -151,9 +222,7 @@ func TestHTTPHelloMessageRoute(t *testing.T) {
 }
 
 func TestHTTPFrameworkErrors(t *testing.T) {
-	handler := newHTTPHandler(&httpDependencies{
-		HelloService: newTestHelloService(helloRepoStub{message: "hello"}),
-	})
+	handler := newTestHTTPHandler(t, newTestHelloService(helloRepoStub{message: "hello"}))
 	handler.GET("/panic", func(c *gin.Context) { panic("private panic detail") })
 	handler.GET("/written-panic", func(c *gin.Context) {
 		c.String(http.StatusOK, "already sent")
@@ -204,9 +273,7 @@ func TestHTTPFrameworkErrors(t *testing.T) {
 }
 
 func TestHTTPRequestID(t *testing.T) {
-	handler := newHTTPHandler(&httpDependencies{
-		HelloService: newTestHelloService(helloRepoStub{message: "hello"}),
-	})
+	handler := newTestHTTPHandler(t, newTestHelloService(helloRepoStub{message: "hello"}))
 	handler.GET("/panic-id", func(c *gin.Context) { panic("test request ID") })
 	for _, tc := range []struct {
 		method string
@@ -241,7 +308,7 @@ func (missHelloCache) Set(context.Context, int64, *entity.Greeting) error { retu
 func (missHelloCache) Delete(context.Context, int64) error                { panic("unexpected deletion") }
 
 func TestHTTPGreetingCache(t *testing.T) {
-	handler := newHTTPHandler(&httpDependencies{HelloService: service.NewHelloService(db.NewHelloRepo(), nil, nil, cache.NewAside(missHelloCache{}), nil, nil)})
+	handler := newTestHTTPHandler(t, service.NewHelloService(db.NewHelloRepo(), nil, nil, cache.NewAside(missHelloCache{}), nil, nil))
 	for _, tc := range []struct {
 		id           string
 		status, code int

@@ -7,6 +7,7 @@ import (
 	"goempty/internal/controller/middleware"
 	"goempty/internal/service"
 	"goempty/pkg/httpserver"
+	"goempty/pkg/ratelimit"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
@@ -14,7 +15,8 @@ import (
 
 // httpDependencies contains the services used to assemble HTTP controllers.
 type httpDependencies struct {
-	HelloService *service.HelloService
+	HelloService   *service.HelloService
+	LimiterFactory *ratelimit.Factory
 }
 
 // newHTTPServer assembles the HTTP transport with the application's Gin handler.
@@ -42,7 +44,7 @@ func newHTTPHandler(deps *httpDependencies) *gin.Engine {
 	{
 		base.GET("/healthz", healthz)
 		base.GET("/readyz", readyz)
-		base.GET("/hello", helloController.Hello)
+		base.GET("/hello", middleware.RateLimit(deps.LimiterFactory, middleware.ByIP("hello")), helloController.Hello)
 		base.GET("/hello/cache/:id", helloController.GetGreeting)
 		base.GET("/hello/cache/batch", helloController.GetGreetings)
 		base.GET("/hello/cache/refresh/:id", helloController.GetGreetingWithRefresh)

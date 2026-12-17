@@ -112,6 +112,10 @@ Wire 将使用共享 Redis 客户端的 `*redis.Locker` 绑定到 `scheduler.Loc
 - **订阅**在 `internal/app/events.go` 装配。App 创建具体 Event Controller，显式绑定事件名和处理器。
 - **直接提交异步任务**时，通过构造函数接收共享任务池。需要按事件名向多个处理器分发时使用 Bus。 [提交与执行约定](conventions.md#进程内异步任务与事件)
 
+## 分布式限流
+
+`pkg/ratelimit` 通过 Redis 脚本原子判定并扣减额度。有使用方时，Wire 复用 Redis 客户端创建共享的 `*ratelimit.Factory` 并注入使用方。HTTP 路由按需启用限流。`internal/app` 为选定的路由或路由组注册 `middleware.RateLimit`，传入工厂和 key 函数，由中间件在注册时创建并复用令牌桶。业务限额由 Service 在构造时创建限流器，在对应业务阶段调用。[规则与故障处理](conventions.md#分布式限流)
+
 ## 缓存接入
 
 缓存接口与实现放在 `internal/repo/cache`。具体缓存实现负责缓存读写、Key 构造、序列化以及 TTL 和刷新时间的设置。使用通用缓存组件时，由具体缓存的构造函数完成包装，Service 直接接收包装后的缓存，负责业务查询、回源逻辑和缓存失效策略。
@@ -199,6 +203,7 @@ MongoDB 的原子操作与事务同样由 Repo 封装。操作选择、失败语
 │   ├── mongodb/                    # MongoDB 客户端
 │   ├── postgres/                   # PostgreSQL / GORM 连接与连接池
 │   ├── rabbitmq/                   # 按需，MQ 基础封装，按实际选型命名
+│   ├── ratelimit/                  # Redis 分布式限流
 │   ├── redis/                      # Redis 客户端
 │   └── scheduler/                  # 定时任务调度
 ├── migrations/                     # 按需，数据库版本迁移脚本

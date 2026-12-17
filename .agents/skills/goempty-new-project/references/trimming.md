@@ -12,7 +12,7 @@
 
 ## 可选组件与依赖
 
-组件集合由用户选择，无默认值。至少保留 HTTP、Kafka 消费者或定时任务中的一个运行入口；“最小”仍保留全部公共基线。选中组件必须保留相应现有 demo、装配和项目文档，示例不单独选择；没有独立 demo 的组件沿用其现有使用方式，不凭空新增业务示例。
+组件集合由用户选择，无默认值。至少保留 HTTP、Kafka 消费者或定时任务中的一个运行入口；“最小”仍保留全部公共基线。按下表规定的范围保留所选组件的现有 demo、装配和项目文档，示例不单独选择；没有独立 demo 的组件沿用其现有使用方式，不凭空新增业务示例。
 
 | 组件 | 生产代码与 demo | 配置、装配和连带范围 |
 | --- | --- | --- |
@@ -20,7 +20,8 @@
 | MySQL | `pkg/db/` | MySQL 配置字段与全部环境 mysql 段、newMySQL、App mysql 字段与注入、Wire、驱动依赖、清理和数据库专属说明；包装类型按单库/双库规则处理 |
 | PostgreSQL | `pkg/postgres/` | Postgres 配置字段与全部环境 postgres 段、newPostgres、App postgres 字段与注入、Wire、驱动依赖、清理和数据库专属说明；与 MySQL 独立选择 |
 | MongoDB | `pkg/mongodb/` | MongoDB 配置与 YAML、provider、App 客户端与清理、Driver 依赖、专属建模与原子更新规则 |
-| Redis | `pkg/redis/` 的客户端和配置代码；`internal/repo/cache/` 与 `entity.Greeting` | Redis 配置与各环境 YAML、`newRedis`、App 客户端与清理、go-redis 依赖和 Redis 专属说明；可独立于定时任务保留 |
+| Redis | `pkg/redis/` 的客户端和配置代码；`internal/repo/cache/` 与 `entity.Greeting` | Redis 配置与各环境 YAML、`newRedis`、App 客户端与清理、go-redis 依赖和 Redis 专属说明；单选 Redis 不引入限流或定时任务 |
+| 分布式限流 | `pkg/ratelimit/` 生产代码和内嵌 Lua 脚本，连带 Redis | 有 HTTP 时只复制中间件 `internal/controller/middleware/rate_limit.go`，默认不挂载到路由或路由组。引入 `GET /hello` 示例时去掉限流注释并重新生成 Swagger。实际使用时再通过 Wire 注入 `*ratelimit.Factory` |
 | Kafka 生产者 | 完整 `pkg/kafka/` 生产代码；`internal/repo/publisher/hello.go`、`internal/service/hello_message.go`、消息 Entity 和 HelloService 发布依赖；有 HTTP 时包括发布 Handler 与 POST 示例路由 | config.Config.Kafka 与 kafka 段、newKafkaProducer、Wire、发布接口绑定与清理；不因 pkg 内包含消费者代码就增加消费配置、demo 或 App 消费者装配 |
 | Kafka 消费者 | 完整 `pkg/kafka/` 生产代码；`internal/consumer/hello.go`、消息 Entity、HelloService.LogGreeting、`internal/app/messaging.go` | config.Config.KafkaConsumer 与 kafka_consumer 段、Wire、消费者注册、App consumers 的启动、Done 等待和关闭；不增加生产配置、发布 demo 或发布路由 |
 | 定时任务 | `pkg/scheduler/`、`pkg/redis/locker.go`、`internal/job/hello.go`、jobs 注册、HelloService.Hello() 和无存储依赖的 HelloRepo | 调度装配、Wire、App 参数与启停、cron 和 `github.com/bsm/redislock` 依赖；调度锁连带 Redis，任务直接记录问候语，不引入事件总线或异步任务池，不留零任务调度器 |
@@ -93,5 +94,7 @@
 12. HTTP + 进程内事件总线 → 连带异步任务池，POST /hello/event 经 Service 提交事件，订阅者收到问候。无 Kafka 发布接口、调度或 Redis 依赖。仅选择 HTTP 时两个 POST 接口及缓存查询接口均不存在。
 
 13. 新建 HTTP 项目 → 绑定的 ID 与指定团队中的目标一致，初始化只生成本地文档。同名项目未经确认不复用，绑定中断后重试不重复创建。无 HTTP 时无 Apifox 文件、命令或文档入口。
+
+14. HTTP + 分布式限流 → 保留中间件和内嵌脚本，默认无路由限流、无闲置工厂注入，Hello 接口注释和 Swagger 均不含限额或 `100007`。HTTP + Redis 未选限流时不留限流代码及注释。定时任务 + 限流时保留算法和脚本，不引入 HTTP。
 
 上述为执行技能时的验收要求，不代表仅修改技能文本就已经生成并验证了这些项目。

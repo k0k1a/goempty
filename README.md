@@ -1,6 +1,6 @@
 # goempty
 
-用于创建新 Go / Gin 服务的模板。已提供配置、日志、MySQL、PostgreSQL、Redis、MongoDB、统一响应、Wire 依赖组装、HTTP 优雅关闭、进程内定时调度、异步任务池和事件分发。
+用于创建新 Go / Gin 服务的模板。已提供配置、日志、MySQL、PostgreSQL、Redis、MongoDB、统一响应、Wire 依赖组装、HTTP 优雅关闭、[分布式限流](docs/conventions.md#分布式限流)、进程内定时调度、异步任务池和事件分发。
 
 ## 本地启动
 

@@ -22,10 +22,11 @@ func NewHelloController(helloService *service.HelloService) *HelloController {
 
 // Hello returns a greeting as JSON.
 // @Summary Get a greeting
+// @Description Per peer IP, the bucket holds 20 requests and refills at 10 requests per second.
 // @Tags hello
 // @Produce json
 // @Success 200 {object} response.Response[entity.HelloResponse] "Greeting returned successfully; code is 0"
-// @Failure 400 {object} response.Response[any] "Internal error; code is -1, data is null"
+// @Failure 400 {object} response.Response[any] "Request rate exceeded for this IP (100007) or internal error (-1), data is null"
 // @Header all {string} X-Request-ID "Request ID"
 // @Router /goempty/v1/hello [get]
 func (h *HelloController) Hello(c *gin.Context) {

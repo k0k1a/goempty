@@ -12,6 +12,7 @@ import (
 	"goempty/internal/service"
 	"goempty/pkg/async"
 	"goempty/pkg/event"
+	"goempty/pkg/ratelimit"
 	"goempty/pkg/redis"
 	"goempty/pkg/scheduler"
 
@@ -27,6 +28,7 @@ func initialize(ctx context.Context, cfg config.Config) (*App, func(), error) {
 		newMySQL,
 		newPostgres,
 		newRedis,
+		ratelimit.NewFactory,
 		newMongoDB,
 		newKafkaProducer,
 		db.NewHelloRepo,

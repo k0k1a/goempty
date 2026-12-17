@@ -10,9 +10,7 @@ import (
 )
 
 func TestHTTPCORS(t *testing.T) {
-	handler := newHTTPHandler(&httpDependencies{
-		HelloService: newTestHelloService(helloRepoStub{message: "hello"}),
-	})
+	handler := newTestHTTPHandler(t, newTestHelloService(helloRepoStub{message: "hello"}))
 	handler.GET("/cors-panic", func(c *gin.Context) { panic("test CORS recovery") })
 	for _, tc := range []struct {
 		name   string
@@ -57,9 +55,7 @@ func TestHTTPCORS(t *testing.T) {
 }
 
 func TestHTTPCORSPreflight(t *testing.T) {
-	handler := newHTTPHandler(&httpDependencies{
-		HelloService: newTestHelloService(helloRepoStub{message: "hello"}),
-	})
+	handler := newTestHTTPHandler(t, newTestHelloService(helloRepoStub{message: "hello"}))
 	request := httptest.NewRequest(http.MethodOptions, "/goempty/v1/hello", nil)
 	request.Header.Set("Origin", "https://frontend.example")
 	request.Header.Set("Access-Control-Request-Method", http.MethodPost)

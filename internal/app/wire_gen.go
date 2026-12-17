@@ -15,6 +15,7 @@ import (
 	"goempty/internal/service"
 	"goempty/pkg/async"
 	"goempty/pkg/event"
+	"goempty/pkg/ratelimit"
 )
 
 // Injectors from wire.go:
@@ -48,8 +49,15 @@ func initialize(ctx context.Context, cfg config.Config) (*App, func(), error) {
 	batchAside := cache.NewHelloBatchCache(client)
 	asyncRefresh := cache.NewHelloRefreshCache(client, pool)
 	helloService := service.NewHelloService(helloRepo, bus, helloPublisher, aside, batchAside, asyncRefresh)
+	factory, err := ratelimit.NewFactory(client)
+	if err != nil {
+		cleanup2()
+		cleanup()
+		return nil, nil, err
+	}
 	appHttpDependencies := &httpDependencies{
-		HelloService: helloService,
+		HelloService:   helloService,
+		LimiterFactory: factory,
 	}
 	server, err := newHTTPServer(httpserverConfig, appHttpDependencies)
 	if err != nil {

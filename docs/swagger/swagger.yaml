@@ -114,6 +114,8 @@ paths:
       - health
   /goempty/v1/hello:
     get:
+      description: Per peer IP, the bucket holds 20 requests and refills at 10 requests
+        per second.
       produces:
       - application/json
       responses:
@@ -126,7 +128,8 @@ paths:
           schema:
             $ref: '#/definitions/response.Response-entity_HelloResponse'
         "400":
-          description: Internal error; code is -1, data is null
+          description: Request rate exceeded for this IP (100007) or internal error
+            (-1), data is null
           headers:
             X-Request-ID:
               description: Request ID
