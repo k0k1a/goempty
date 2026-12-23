@@ -20,7 +20,7 @@ type HelloBatchCache struct {
 func NewHelloBatchCache(redisClient *redis.Client) *BatchAside[int64, *entity.Greeting] {
 	return NewBatchAside[int64, *entity.Greeting](&HelloBatchCache{
 		redisClient: redisClient,
-		prefix:      env.AppName() + ":" + env.Env(),
+		prefix:      env.AppName() + ":" + env.Env() + ":",
 	})
 }
 

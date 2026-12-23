@@ -103,7 +103,7 @@ service 放在同一个 Go 包内，通过业务文件和不同 Service 类型�
 
 `internal/app/jobs.go` 使用 Wire 提供的 Service 和 `scheduler.Locker` 创建调度器与任务，并在应用启动前完成注册。
 
-Wire 将使用共享 Redis 客户端的 `*redis.Locker` 绑定到 `scheduler.Locker`。锁键按应用名、环境和任务名隔离。同一应用和环境的副本须使用同一个 Redis 逻辑库。 [调度行为](conventions.md#定时任务)
+Wire 将使用共享 Redis 客户端的 `*redis.Locker` 绑定到 `scheduler.Locker`。Scheduler 按任务名构造业务锁键。同一应用和环境的副本须使用同一个 Redis 逻辑库。[Redis 键](conventions.md#redis-键) · [调度行为](conventions.md#定时任务)
 
 ## 进程内异步任务与事件
 

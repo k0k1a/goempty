@@ -23,12 +23,12 @@ type HelloCache struct {
 func NewHelloCache(redisClient *redis.Client) *Aside[int64, *entity.Greeting] {
 	return NewAside[int64, *entity.Greeting](&HelloCache{
 		redisClient: redisClient,
-		prefix:      env.AppName() + ":" + env.Env(),
+		prefix:      env.AppName() + ":" + env.Env() + ":",
 	})
 }
 
 func greetingKey(prefix string, id int64) string {
-	return fmt.Sprintf("%s:greeting:v1:%d", prefix, id)
+	return fmt.Sprintf("%sgreeting:v1:%d", prefix, id)
 }
 
 func (c *HelloCache) GetKey(id int64) string {

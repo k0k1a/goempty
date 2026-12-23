@@ -16,6 +16,7 @@ import (
 	"goempty/pkg/async"
 	"goempty/pkg/event"
 	"goempty/pkg/ratelimit"
+	"goempty/pkg/redis"
 )
 
 // Injectors from wire.go:
@@ -65,7 +66,7 @@ func initialize(ctx context.Context, cfg config.Config) (*App, func(), error) {
 		cleanup()
 		return nil, nil, err
 	}
-	locker := newSchedulerLocker(client)
+	locker := redis.NewLocker(client)
 	appJobDependencies := &jobDependencies{
 		HelloService: helloService,
 		Locker:       locker,

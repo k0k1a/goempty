@@ -5,6 +5,8 @@ import (
 	"errors"
 	"time"
 
+	"goempty/pkg/env"
+
 	"github.com/bsm/redislock"
 	goredis "github.com/redis/go-redis/v9"
 )
@@ -15,11 +17,14 @@ type Locker struct {
 	prefix string
 }
 
-func NewLocker(client *goredis.Client, prefix string) *Locker {
-	return &Locker{client: redislock.New(client), prefix: prefix}
+func NewLocker(client *goredis.Client) *Locker {
+	return &Locker{
+		client: redislock.New(client),
+		prefix: env.AppName() + ":" + env.Env() + ":",
+	}
 }
 
-// TryLock attempts to acquire the key once. Redis releases it when ttl elapses.
+// TryLock attempts once with an app- and environment-prefixed key. Redis releases it when ttl elapses.
 func (l *Locker) TryLock(ctx context.Context, key string, ttl time.Duration) (bool, error) {
 	_, err := l.client.Obtain(ctx, l.prefix+key, ttl, &redislock.Options{RetryStrategy: redislock.NoRetry()})
 	if errors.Is(err, redislock.ErrNotObtained) {

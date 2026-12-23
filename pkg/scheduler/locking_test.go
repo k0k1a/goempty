@@ -19,7 +19,6 @@ func TestRedisLockedTaskAcrossSchedulers(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	prefix := "goempty:test:scheduler:" + uuid.NewString() + ":"
 	newLocker := func() *redis.Locker {
 		client, err := redis.New(ctx, redis.Config{
 			Addr: addr, Username: os.Getenv("GOEMPTY_TEST_REDIS_USERNAME"),
@@ -33,7 +32,7 @@ func TestRedisLockedTaskAcrossSchedulers(t *testing.T) {
 				t.Error(err)
 			}
 		})
-		return redis.NewLocker(client, prefix)
+		return redis.NewLocker(client)
 	}
 	entered, release, finished := make(chan struct{}), make(chan struct{}), make(chan struct{})
 	defer close(release)
@@ -46,7 +45,7 @@ func TestRedisLockedTaskAcrossSchedulers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	task := testTask{name: "shared", spec: "@every 1h", timeout: time.Second}
+	task := testTask{name: "shared:" + uuid.NewString(), spec: "@every 1h", timeout: time.Second}
 	task.run = func(ctx context.Context) error {
 		close(entered)
 		select {
@@ -103,13 +102,14 @@ type failingLocker struct {
 	wantTTL time.Duration
 }
 
-func (l failingLocker) TryLock(ctx context.Context, name string, ttl time.Duration) (bool, error) {
+func (l failingLocker) TryLock(ctx context.Context, key string, ttl time.Duration) (bool, error) {
 	l.t.Helper()
 	if _, ok := ctx.Deadline(); ok {
 		l.t.Error("scheduler added a lock acquisition deadline")
 	}
-	if name != "locked" || ttl != l.wantTTL {
-		l.t.Errorf("TryLock(%q, %s), want locked and %s", name, ttl, l.wantTTL)
+	const wantKey = "scheduler:lock:v1:locked"
+	if key != wantKey || ttl != l.wantTTL {
+		l.t.Errorf("TryLock(%q, %s), want %q and %s", key, ttl, wantKey, l.wantTTL)
 	}
 	return false, errors.New("Redis unavailable")
 }

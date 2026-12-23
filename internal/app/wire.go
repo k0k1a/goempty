@@ -43,7 +43,7 @@ func initialize(ctx context.Context, cfg config.Config) (*App, func(), error) {
 		wire.Struct(new(httpDependencies), "*"),
 		newHTTPServer,
 		wire.Struct(new(jobDependencies), "*"),
-		newSchedulerLocker,
+		redis.NewLocker,
 		wire.Bind(new(scheduler.Locker), new(*redis.Locker)),
 		newScheduler,
 		wire.Struct(new(eventDependencies), "*"),

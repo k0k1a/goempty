@@ -24,13 +24,13 @@ type HelloRefreshCache struct {
 func NewHelloRefreshCache(redisClient *redis.Client, pool *async.Pool) *AsyncRefresh[int64, *entity.Greeting] {
 	return NewAsyncRefresh[int64, *entity.Greeting](&HelloRefreshCache{
 		redisClient: redisClient,
-		prefix:      env.AppName() + ":" + env.Env(),
+		prefix:      env.AppName() + ":" + env.Env() + ":",
 	}, pool)
 }
 
 func (c *HelloRefreshCache) GetKey(id int64) string {
 	// v2 stores the refresh deadline alongside the greeting.
-	return fmt.Sprintf("%s:greeting:v2:%d", c.prefix, id)
+	return fmt.Sprintf("%sgreeting:v2:%d", c.prefix, id)
 }
 
 func (c *HelloRefreshCache) Get(ctx context.Context, id int64) (RefreshEntry[*entity.Greeting], bool, error) {

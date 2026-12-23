@@ -47,7 +47,7 @@
 - App.New、Run、Shutdown 只装配所选运行能力，移除未选组件的参数、字段、校验、import 和等待逻辑，不用 nil、空切片或空接口占位。
 - MySQL 和 PostgreSQL 只有一种时，newMySQL 或 newPostgres 返回 `(*gorm.DB, func(), error)`，newApp 和受影响注入点直接传递 `*gorm.DB`；移除 mysqlHandle、postgresHandle 和 `.DB` 解包。Redis、MongoDB 不影响此判断。
 - 两种关系型数据库都保留时，使用 mysqlHandle、postgresHandle 区分 Wire provider；单库和双库均保留清理函数、初始化失败清理和 App 退出清理。同步新增第二种数据库时，先将原注入点的适配纳入确认范围。
-- 保留定时任务时，`newSchedulerLocker` 复用 `newRedis` 提供的共享客户端，并在 Wire 将 `*redis.Locker` 绑定到 `scheduler.Locker`。保留 Redis 且裁剪定时任务时，移除 `pkg/redis/locker.go`、调度锁 provider、Wire 绑定及其专属 `bsm/redislock` 依赖，保留 Redis 客户端装配和清理。
+- 保留定时任务时，`redis.NewLocker` 复用 `newRedis` 提供的共享客户端，并在 Wire 将 `*redis.Locker` 绑定到 `scheduler.Locker`。保留 Redis 且裁剪定时任务时，移除 `pkg/redis/locker.go`、调度锁 provider、Wire 绑定及其专属 `bsm/redislock` 依赖，保留 Redis 客户端装配和清理。
 - 无 HTTP 时移除 PORT、httpserver.Config 与监听，App 等待所选消费者或调度器退出；有 HTTP 时确保 Swagger 同时接入。
 - 移除 Kafka 消费者时去掉 App consumers 参数与校验、克隆、Start、Done 等待、Stop 和关闭等待，不删除仍随生产者保留的 pkg/kafka 消费代码。
 - 保持取消传播、关闭超时、清理幂等及初始化失败释放；检查 channel 发送、等待与错误合并成对。

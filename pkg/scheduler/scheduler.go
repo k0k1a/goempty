@@ -149,6 +149,10 @@ func (s *Scheduler) Stop(ctx context.Context) error {
 	}
 }
 
+func getLockKey(name string) string {
+	return "scheduler:lock:v1:" + name
+}
+
 func (s *Scheduler) execute(task Task) {
 	ctx := s.runCtx
 	if ctx.Err() != nil {
@@ -163,7 +167,7 @@ func (s *Scheduler) execute(task Task) {
 	ctx = context.WithValue(ctx, "trace_id", traceID.String())
 	timeout := task.Timeout()
 	lockTTL := max(s.lockTTL, timeout)
-	locked, err := s.locker.TryLock(ctx, name, lockTTL)
+	locked, err := s.locker.TryLock(ctx, getLockKey(name), lockTTL)
 	if err != nil {
 		log.Error(ctx, "Acquire scheduled task lock failed", zap.String("task_name", name), zap.Error(err))
 		return
